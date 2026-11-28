@@ -66,19 +66,22 @@ export default function InicioPage() {
               </Link>
             </div>
 
-            <div className="action-card is-upcoming">
+            <div className="action-card is-active-module">
               <div className="card-header">
-                <div className="card-icon">
+                <div className="card-icon is-primary">
                   <Package size={24} />
                 </div>
-                <span className="badge-upcoming">Sprint 2</span>
+                <span className="badge-ready">Módulo Habilitado</span>
               </div>
-              <h2 className="card-title">Catálogo e Inventario</h2>
+              <h2 className="card-title">Alertas Preventivas</h2>
               <p className="card-desc">
-                Administración de medicamentos, control de lotes con fechas de vencimiento
-                y alertas preventivas de stock mínimo.
+                Monitoreo de medicamentos en stock mínimo y lotes vencidos o próximos a vencer
+                (30, 15 y 7 días).
               </p>
-              <span className="card-note">Próxima implementación (HU-04 a HU-07)</span>
+              <Link to="/alertas" className="card-action-btn">
+                <span>Ver alertas de inventario</span>
+                <ArrowRight size={16} />
+              </Link>
             </div>
 
             <div className="action-card is-upcoming">

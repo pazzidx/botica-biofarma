@@ -8,6 +8,7 @@ import UsuariosPage from './pages/auth/UsuariosPage';
 import CatalogoMedicamentosPage from './pages/inventario/CatalogoMedicamentosPage';
 import ConsultaStockPage from './pages/inventario/ConsultaStockPage';
 import IngresosMercaderiaPage from './pages/inventario/IngresosMercaderiaPage';
+import AlertasInventarioPage from './pages/inventario/AlertasInventarioPage';
 import HistorialVentasPage from './pages/ventas/HistorialVentasPage';
 import AccesoDenegadoPage from './pages/error/AccesoDenegadoPage';
 
@@ -76,6 +77,16 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={['ADMINISTRADORA']}>
                   <IngresosMercaderiaPage />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Panel de alertas preventivas de stock mínimo y vencimientos (HU-07) */}
+            <Route
+              path="/alertas"
+              element={
+                <ProtectedRoute allowedRoles={['ADMINISTRADORA']}>
+                  <AlertasInventarioPage />
                 </ProtectedRoute>
               }
             />

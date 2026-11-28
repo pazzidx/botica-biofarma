@@ -4,11 +4,13 @@ import com.biofarma.inventario.domain.model.Lote;
 import com.biofarma.inventario.domain.repository.LoteRepository;
 import com.biofarma.inventario.infrastructure.persistence.entity.LoteEntity;
 import com.biofarma.inventario.infrastructure.persistence.mapper.LoteEntityMapper;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
 /**
- * Adaptador JPA que implementa el puerto LoteRepository del dominio (HU-06).
+ * Adaptador JPA que implementa el puerto LoteRepository del dominio (HU-06, HU-07).
  */
 @Repository
 public class LoteRepositoryAdapter implements LoteRepository {
@@ -37,5 +39,20 @@ public class LoteRepositoryAdapter implements LoteRepository {
     public Lote save(Lote lote) {
         LoteEntity entity = loteEntityMapper.toEntity(lote);
         return loteEntityMapper.toDomain(springDataLoteRepository.save(entity));
+    }
+
+    @Override
+    public List<Lote> listarConStockVencimientoHasta(LocalDate fechaCorte) {
+        if (fechaCorte == null) {
+            return List.of();
+        }
+        return springDataLoteRepository
+                .findByCantidadActualGreaterThanAndFechaVencimientoLessThanEqualOrderByFechaVencimientoAsc(
+                        0,
+                        fechaCorte
+                )
+                .stream()
+                .map(loteEntityMapper::toDomain)
+                .toList();
     }
 }

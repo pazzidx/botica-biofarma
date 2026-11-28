@@ -24,3 +24,11 @@ export async function listarIngresos() {
   const { data } = await httpClient.get('/api/v1/inventario/ingresos');
   return data;
 }
+
+/**
+ * Obtiene el consolidado de alertas preventivas de stock mínimo y lotes próximos a vencer (HU-07).
+ */
+export async function obtenerAlertasInventario() {
+  const { data } = await httpClient.get('/api/v1/inventario/alertas');
+  return data;
+}

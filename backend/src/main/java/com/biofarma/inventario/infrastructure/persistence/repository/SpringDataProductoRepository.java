@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -50,6 +51,17 @@ public interface SpringDataProductoRepository extends JpaRepository<ProductoEnti
             WHERE p.idProducto IN :idsProductos
             """)
     List<ProductoStockProjection> obtenerStockPorIds(@Param("idsProductos") Collection<Integer> idsProductos);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            UPDATE ProductoEntity p
+            SET p.stockActual = p.stockActual + :cantidad
+            WHERE p.idProducto = :idProducto
+            """)
+    int incrementarStock(
+            @Param("idProducto") Integer idProducto,
+            @Param("cantidad") int cantidad
+    );
 
     interface ProductoStockProjection {
         Integer getIdProducto();

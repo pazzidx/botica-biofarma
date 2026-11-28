@@ -22,12 +22,31 @@ Sistema web integral de gestión, inventario y punto de venta para la botica far
 ---
 
 ## 3. Configuración de Base de Datos
-1. Abrir SQL Server Management Studio (SSMS) o ejecutar el script vía consola.
-2. Ejecutar el script oficial de esquema:
-   ```sql
-   database/01_schema_sprint1.sql
-   ```
-   Esto creará la base de datos `DB_BoticaBiofarma` y las tablas `Roles`, `Usuarios`, `Productos` y `Lotes`.
+
+### 3.1 Orden obligatorio de los scripts SQL
+
+Ejecute los scripts en este orden exacto desde SQL Server Management Studio (SSMS) o `sqlcmd`:
+
+| Orden | Script | Contenido |
+|---|---|---|
+| 1 | `database/01_schema_sprint1.sql` | Crea `DB_BoticaBiofarma` y las tablas base `Roles`, `Usuarios`, `Productos` y `Lotes`. Omitir si la base ya existe con ese esquema. |
+| 2 | `database/03_alter_productos_hu04.sql` | Agrega `precio_venta`, `stock_actual` y `requiere_receta` a `Productos` (HU-04). |
+| 3 | `database/04_schema_ventas_hu03.sql` | Crea `Ventas` y `DetalleVentas` (HU-03 / HU-08). |
+| 4 | `database/07_schema_ingresos_hu06.sql` | Crea `ingresos_inventario` y relaja las columnas opcionales de `Lotes` (HU-06). |
+| 5 | `database/06_indices_busqueda_hu05.sql` | Crea los índices de búsqueda de `Productos` (HU-05). |
+| 6 | `database/05_seed_prueba_hu03.sql` | **Opcional.** Datos de prueba (`trab01`, `trab02`, productos, lotes y ventas). |
+| 7 | `database/02_corregir_password_admin.sql` | **Opcional.** Actualiza manualmente el hash BCrypt del usuario `admin`. |
+
+> ⚠️ **No ejecute `database/01_schema_completo.sql`.** Es un esquema legado basado en
+> `medicamentos`/`lotes`/`detalle_ventas` que no coincide con las entidades JPA del backend
+> y provoca fallos en el arranque con `spring.jpa.hibernate.ddl-auto=validate`.
+
+### 3.2 Contraseña inicial del administrador
+
+El backend crea el hash BCrypt del usuario `admin` al arrancar únicamente si
+`password_hash` está vacío y se define la variable de entorno `INITIAL_ADMIN_PASSWORD`
+(ver sección 4).
+
 
 ---
 

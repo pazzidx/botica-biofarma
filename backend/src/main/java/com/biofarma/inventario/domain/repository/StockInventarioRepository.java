@@ -16,4 +16,21 @@ public interface StockInventarioRepository {
      * @return mapa {@code idProducto -> stockActual}
      */
     Map<Integer, Integer> obtenerStockActualPorProductos(Collection<Integer> idsProductos);
+
+    /**
+     * Incrementa de forma atómica el stock actual del producto (HU-06 / CA-05).
+     *
+     * @param idProducto identificador del medicamento
+     * @param cantidad cantidad recibida en buen estado (nunca incluye faltantes)
+     * @return cantidad de filas actualizadas
+     */
+    int incrementarStock(Integer idProducto, int cantidad);
+
+    /**
+     * Obtiene el stock vigente de un único producto.
+     *
+     * @param idProducto identificador del medicamento
+     * @return stock actual, o {@code 0} si el producto no existe
+     */
+    int obtenerStockActual(Integer idProducto);
 }

@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Home, LogOut, Pill, Receipt, Search, Shield, User, Users } from 'lucide-react';
+import { Home, LogOut, PackagePlus, Pill, Receipt, Search, Shield, User, Users } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import './AppLayout.css';
 
@@ -80,6 +80,15 @@ export default function AppLayout() {
                 >
                   <Pill size={18} />
                   <span>Catálogo de Medicamentos</span>
+                </NavLink>
+                <NavLink
+                  to="/ingresos"
+                  className={({ isActive }) =>
+                    `nav-item ${isActive ? 'is-active' : ''}`
+                  }
+                >
+                  <PackagePlus size={18} />
+                  <span>Ingresos de Mercadería</span>
                 </NavLink>
               </>
             )}

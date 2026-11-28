@@ -7,6 +7,7 @@ import InicioPage from './pages/dashboard/InicioPage';
 import UsuariosPage from './pages/auth/UsuariosPage';
 import CatalogoMedicamentosPage from './pages/inventario/CatalogoMedicamentosPage';
 import ConsultaStockPage from './pages/inventario/ConsultaStockPage';
+import IngresosMercaderiaPage from './pages/inventario/IngresosMercaderiaPage';
 import HistorialVentasPage from './pages/ventas/HistorialVentasPage';
 import AccesoDenegadoPage from './pages/error/AccesoDenegadoPage';
 
@@ -65,6 +66,16 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={['ADMINISTRADORA']}>
                   <CatalogoMedicamentosPage />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Registro de ingresos de mercadería exclusivo para ADMINISTRADORA (HU-06) */}
+            <Route
+              path="/ingresos"
+              element={
+                <ProtectedRoute allowedRoles={['ADMINISTRADORA']}>
+                  <IngresosMercaderiaPage />
                 </ProtectedRoute>
               }
             />

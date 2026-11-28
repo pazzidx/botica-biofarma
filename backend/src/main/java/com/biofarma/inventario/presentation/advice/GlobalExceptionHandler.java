@@ -5,8 +5,11 @@ import com.biofarma.inventario.domain.exception.CodigoMedicamentoDuplicadoExcept
 import com.biofarma.inventario.domain.exception.CodigoUsuarioDuplicadoException;
 import com.biofarma.inventario.domain.exception.CredencialesInvalidasException;
 import com.biofarma.inventario.domain.exception.DatosInventarioInconsistentesException;
+import com.biofarma.inventario.domain.exception.DatosIngresoInvalidosException;
 import com.biofarma.inventario.domain.exception.DatosMedicamentoInvalidosException;
 import com.biofarma.inventario.domain.exception.DatosUsuarioInvalidosException;
+import com.biofarma.inventario.domain.exception.LoteDuplicadoException;
+import com.biofarma.inventario.domain.exception.MedicamentoInactivoException;
 import com.biofarma.inventario.domain.exception.MedicamentoNoEncontradoException;
 import com.biofarma.inventario.domain.exception.OperacionNoPermitidaException;
 import com.biofarma.inventario.domain.exception.RolNoEncontradoException;
@@ -249,6 +252,52 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.CONFLICT,
                 "Inconsistencia de inventario",
+                ex.getMessage(),
+                request.getRequestURI(),
+                Map.of()
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // HU-06 — Ingresos de mercadería
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(DatosIngresoInvalidosException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidIngresoData(
+            DatosIngresoInvalidosException ex,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "Validación de negocio",
+                ex.getMessage(),
+                request.getRequestURI(),
+                Map.of()
+        );
+    }
+
+    @ExceptionHandler(MedicamentoInactivoException.class)
+    public ResponseEntity<ApiErrorResponse> handleInactiveMedicamento(
+            MedicamentoInactivoException ex,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "Medicamento inactivo",
+                ex.getMessage(),
+                request.getRequestURI(),
+                Map.of()
+        );
+    }
+
+    @ExceptionHandler(LoteDuplicadoException.class)
+    public ResponseEntity<ApiErrorResponse> handleLoteDuplicado(
+            LoteDuplicadoException ex,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "Lote duplicado",
                 ex.getMessage(),
                 request.getRequestURI(),
                 Map.of()

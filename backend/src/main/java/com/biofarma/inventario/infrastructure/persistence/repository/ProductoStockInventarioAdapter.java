@@ -37,4 +37,27 @@ public class ProductoStockInventarioAdapter implements StockInventarioRepository
         }
         return stockPorProducto;
     }
+
+    @Override
+    public int incrementarStock(Integer idProducto, int cantidad) {
+        if (idProducto == null) {
+            return 0;
+        }
+        if (cantidad <= 0) {
+            return 0;
+        }
+        return springDataProductoRepository.incrementarStock(idProducto, cantidad);
+    }
+
+    @Override
+    public int obtenerStockActual(Integer idProducto) {
+        if (idProducto == null) {
+            return 0;
+        }
+        return springDataProductoRepository.obtenerStockPorIds(List.of(idProducto))
+                .stream()
+                .findFirst()
+                .map(ProductoStockProjection::getStockActual)
+                .orElse(0);
+    }
 }

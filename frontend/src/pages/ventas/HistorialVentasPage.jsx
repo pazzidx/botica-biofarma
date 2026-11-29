@@ -174,15 +174,15 @@ export default function HistorialVentasPage() {
           <>
             <ShieldCheck size={18} />
             <span>
-              <strong>Acceso completo (ADMINISTRADORA):</strong> Puedes auditar ventas y detalles de
-              todas las trabajadoras.
+              <strong>Acceso completo (ADMINISTRADOR):</strong> Puedes auditar ventas y detalles de
+              todos los trabajadores.
             </span>
           </>
         ) : (
           <>
             <Lock size={18} />
             <span>
-              <strong>Vista restringida (TRABAJADORA):</strong> Por seguridad operativa, solo tienes
+              <strong>Vista restringida (TRABAJADOR):</strong> Por seguridad operativa, solo tienes
               acceso a tus propias ventas.
             </span>
           </>
@@ -220,7 +220,7 @@ export default function HistorialVentasPage() {
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder={
                 esAdministradora
-                  ? 'Buscar por ticket, estado o trabajadora...'
+                  ? 'Buscar por ticket, estado o trabajador...'
                   : 'Buscar por número de ticket o estado...'
               }
               aria-label="Buscar en historial de ventas"
@@ -250,7 +250,7 @@ export default function HistorialVentasPage() {
                 <tr>
                   <th>Ticket</th>
                   <th>Fecha y hora</th>
-                  {esAdministradora && <th>Trabajadora</th>}
+                  {esAdministradora && <th>Trabajador</th>}
                   <th>Ítems</th>
                   <th>Total</th>
                   <th>Estado</th>

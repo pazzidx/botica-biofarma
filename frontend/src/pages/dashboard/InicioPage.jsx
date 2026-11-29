@@ -27,7 +27,7 @@ export default function InicioPage() {
         <div className="welcome-text-block">
           <span className="welcome-date">{FECHA_HOY}</span>
           <h1 className="welcome-title">
-            ¡Bienvenida al sistema, {usuario?.nombres || 'Usuaria'}!
+            ¡Bienvenido al sistema, {usuario?.nombres || 'Usuario'}!
           </h1>
           <p className="welcome-subtitle">
             Sistema Web Integral de Control de Inventario y Ventas — Botica Biofarma
@@ -57,7 +57,7 @@ export default function InicioPage() {
               </div>
               <h2 className="card-title">Gestión de Usuarios</h2>
               <p className="card-desc">
-                Registro de trabajadoras y administradoras, supervisión de cuentas,
+                Registro de trabajadores y administradores, supervisión de cuentas,
                 estados de acceso y asignación de roles del sistema.
               </p>
               <Link to="/usuarios" className="card-action-btn">
@@ -105,7 +105,7 @@ export default function InicioPage() {
               </div>
               <h2 className="card-title">Reportes y Supervisión</h2>
               <p className="card-desc">
-                Consolidado diario de ventas, trazabilidad por trabajadora y turno,
+                Consolidado diario de ventas, trazabilidad por trabajador y turno,
                 y valorización global de inventario.
               </p>
               <span className="card-note">Próxima implementación (HU-11 y HU-12)</span>
@@ -127,7 +127,7 @@ export default function InicioPage() {
                 a su código de usuario.
               </p>
               <span className="card-note">
-                Código de trabajadora: <strong>{usuario?.codigoUsuario}</strong>
+                Código de trabajador: <strong>{usuario?.codigoUsuario}</strong>
               </span>
             </div>
 

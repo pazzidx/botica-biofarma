@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Home, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
-import { formatearRol } from '../../utils/roleUtils';
 import './AccesoDenegadoPage.css';
 
 export default function AccesoDenegadoPage() {
@@ -17,13 +16,13 @@ export default function AccesoDenegadoPage() {
         <h1 className="denied-title">Acceso Restringido</h1>
         <p className="denied-text">
           No cuenta con los permisos suficientes para acceder a este módulo.
-          Esta sección está reservada exclusivamente para usuarios con rol <strong>ADMINISTRADOR</strong>.
+          Esta sección está reservada exclusivamente para usuarias con rol <strong>ADMINISTRADORA</strong>.
         </p>
 
         <div className="denied-user-box">
           <span className="denied-user-label">Su cuenta actual:</span>
           <span className="denied-user-val">
-            {usuario?.nombres} {usuario?.apellidos} ({rol ? formatearRol(rol) : 'SIN ROL'})
+            {usuario?.nombres} {usuario?.apellidos} ({rol || 'SIN ROL'})
           </span>
         </div>
 

@@ -7,13 +7,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.biofarma.inventario.application.dto.DetalleVentaResponse;
+import com.biofarma.inventario.application.dto.TicketItemResponse;
+import com.biofarma.inventario.application.dto.TicketVentaResponse;
 import com.biofarma.inventario.application.dto.VentaDetalleResponse;
 import com.biofarma.inventario.application.usecase.ConsultarDisponibilidadVentaUseCase;
 import com.biofarma.inventario.application.usecase.RegistrarVentaUseCase;
 import com.biofarma.inventario.application.dto.VentaResumenResponse;
 import com.biofarma.inventario.application.usecase.ListarHistorialVentasUseCase;
 import com.biofarma.inventario.application.usecase.ObtenerDetalleVentaUseCase;
+import com.biofarma.inventario.application.usecase.ObtenerTicketVentaUseCase;
 import com.biofarma.inventario.domain.exception.AccesoVentaDenegadoException;
+import com.biofarma.inventario.domain.exception.VentaNoEncontradaException;
 import com.biofarma.inventario.infrastructure.security.SecurityConfig;
 import com.biofarma.inventario.presentation.advice.GlobalExceptionHandler;
 import java.math.BigDecimal;
@@ -53,6 +57,9 @@ class VentaControllerTest {
 
     @MockitoBean
     private ObtenerDetalleVentaUseCase obtenerDetalleVentaUseCase;
+
+    @MockitoBean
+    private ObtenerTicketVentaUseCase obtenerTicketVentaUseCase;
 
     @Test
     void deberiaRetornar401CuandoNoEstaAutenticado() throws Exception {
@@ -125,5 +132,77 @@ class VentaControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.numeroTicket").value("T-2026-0003"))
                 .andExpect(jsonPath("$.detalles[0].nombreProducto").value("Amoxicilina 500mg"));
+    }
+
+    @Test
+    void deberiaRetornar401AlConsultarTicketSinAutenticacion() throws Exception {
+        mockMvc.perform(get("/api/ventas/10/ticket"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(username = "trab01", roles = "TRABAJADORA")
+    void deberiaRetornar403CuandoTrabajadoraConsultaTicketDeOtraTrabajadora() throws Exception {
+        when(obtenerTicketVentaUseCase.ejecutar(11))
+                .thenThrow(new AccesoVentaDenegadoException(
+                        "No tiene permisos para consultar el detalle de una venta registrada por otra trabajadora."
+                ));
+
+        mockMvc.perform(get("/api/ventas/11/ticket"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    @WithMockUser(username = "trab01", roles = "TRABAJADORA")
+    void deberiaRetornar404CuandoTicketNoExiste() throws Exception {
+        when(obtenerTicketVentaUseCase.ejecutar(999))
+                .thenThrow(new VentaNoEncontradaException(999));
+
+        mockMvc.perform(get("/api/ventas/999/ticket"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    @WithMockUser(username = "trab01", roles = "TRABAJADORA")
+    void deberiaRetornarTicketDeVentaEnRutasApiYApiV1() throws Exception {
+        when(obtenerTicketVentaUseCase.ejecutar(11)).thenReturn(
+                new TicketVentaResponse(
+                        11,
+                        "Botica Biofarma",
+                        "TICKET INTERNO DE VENTA",
+                        "OP-000011",
+                        "T-2026-0003",
+                        LocalDateTime.of(2026, 11, 28, 11, 30),
+                        "Lucia Gomez",
+                        "trab01",
+                        "COMPLETADA",
+                        "PEN",
+                        "S/",
+                        2,
+                        new BigDecimal("32.00"),
+                        List.of(new TicketItemResponse(
+                                1,
+                                "Amoxicilina 500mg",
+                                "LOT-2026-B",
+                                2,
+                                new BigDecimal("16.00"),
+                                new BigDecimal("32.00")
+                        ))
+                )
+        );
+
+        mockMvc.perform(get("/api/ventas/11/ticket"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.encabezado").value("Botica Biofarma"))
+                .andExpect(jsonPath("$.numeroOperacion").value("OP-000011"))
+                .andExpect(jsonPath("$.trabajadoraResponsable").value("Lucia Gomez"))
+                .andExpect(jsonPath("$.total").value(32.00))
+                .andExpect(jsonPath("$.items[0].nombreProducto").value("Amoxicilina 500mg"));
+
+        mockMvc.perform(get("/api/v1/ventas/11/ticket"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.numeroOperacion").value("OP-000011"));
     }
 }

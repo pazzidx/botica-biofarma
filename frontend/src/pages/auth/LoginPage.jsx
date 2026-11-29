@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, Eye, EyeOff, Loader2, LogIn, Pill, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import './LoginPage.css';
@@ -7,6 +7,7 @@ import './LoginPage.css';
 export default function LoginPage() {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [codigoUsuario, setCodigoUsuario] = useState('');
   const [password, setPassword] = useState('');
@@ -15,12 +16,13 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Si ya se encuentra autenticado, redirigir directamente al panel principal (/inicio)
+  // Si ya se encuentra autenticada, redirigir a /inicio
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/inicio', { replace: true });
+      const destino = location.state?.from?.pathname || '/inicio';
+      navigate(destino, { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, location.state]);
 
   const validarFormulario = () => {
     const errors = {};
@@ -58,7 +60,8 @@ export default function LoginPage() {
         password,
       });
 
-      navigate('/inicio', { replace: true });
+      const destino = location.state?.from?.pathname || '/inicio';
+      navigate(destino, { replace: true });
     } catch (error) {
       setErrorMessage(
         error.message || 'Error al iniciar sesión. Verifique sus credenciales.'

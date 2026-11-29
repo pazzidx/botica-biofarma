@@ -17,11 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controlador REST delgado para el registro y consulta de ingresos de mercadería
- * (HU-06). Accesible para ADMINISTRADORA y TRABAJADORA.
+ * (HU-06). Exclusivo de la ADMINISTRADORA.
  */
 @RestController
 @RequestMapping("/api/v1/inventario/ingresos")
-@PreAuthorize("hasAnyRole('ADMINISTRADORA', 'TRABAJADORA')")
+@PreAuthorize("hasRole('ADMINISTRADORA')")
 public class IngresoInventarioController {
 
     private final RegistrarIngresoMercaderiaUseCase registrarIngresoMercaderiaUseCase;

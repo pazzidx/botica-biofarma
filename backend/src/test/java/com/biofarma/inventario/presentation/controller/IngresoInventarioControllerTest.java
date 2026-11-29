@@ -58,18 +58,16 @@ class IngresoInventarioControllerTest {
 
     @Test
     @WithMockUser(roles = "TRABAJADORA")
-    void deberiaPermitirAccesoATrabajadora() throws Exception {
-        when(listarIngresosInventarioUseCase.ejecutar()).thenReturn(List.of(response(null)));
-        when(registrarIngresoMercaderiaUseCase.ejecutar(any(RegistrarIngresoRequest.class)))
-                .thenReturn(response(25));
-
+    void deberiaDenegarAccesoATrabajadora() throws Exception {
         mockMvc.perform(get("/api/v1/inventario/ingresos"))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/v1/inventario/ingresos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestValido())))
-                .andExpect(status().isCreated());
+                .andExpect(status().isForbidden());
+
+        verify(registrarIngresoMercaderiaUseCase, never()).ejecutar(any());
     }
 
     @Test

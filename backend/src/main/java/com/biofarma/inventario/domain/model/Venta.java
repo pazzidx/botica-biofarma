@@ -108,6 +108,16 @@ public class Venta {
         return detalles.stream().mapToInt(DetalleVenta::getCantidad).sum();
     }
 
+    public String obtenerNumeroOperacion() {
+        return idVenta == null ? numeroTicket : "OP-%06d".formatted(idVenta);
+    }
+
+    public String obtenerResponsableVisible() {
+        return nombreUsuario == null || nombreUsuario.isBlank()
+                ? codigoUsuario
+                : nombreUsuario.trim();
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

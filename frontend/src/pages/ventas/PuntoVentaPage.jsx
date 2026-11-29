@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
-import { buscarDisponibilidadVenta, registrarVenta } from '../../api/ventasApi';
+import { buscarDisponibilidadVenta, obtenerTicketVenta, registrarVenta } from '../../api/ventasApi';
+import TicketTermico from '../../components/TicketTermico.jsx';
 import '../inventario/ConsultaStockPage.css';
 import './PuntoVentaPage.css';
 
@@ -16,7 +17,10 @@ export default function PuntoVentaPage() {
   const [buscando, setBuscando] = useState(false);
   const [errorBusqueda, setErrorBusqueda] = useState('');
   const [errorVenta, setErrorVenta] = useState('');
+  const [errorTicket, setErrorTicket] = useState('');
   const [venta, setVenta] = useState(null);
+  const [ticket, setTicket] = useState(null);
+  const [cargandoTicket, setCargandoTicket] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const envio = useRef(false);
   const buscador = useRef(null);
@@ -87,6 +91,8 @@ export default function PuntoVentaPage() {
     setCarrito([...actualizado.values()]);
     setErrorVenta('');
     setVenta(null);
+    setTicket(null);
+    setErrorTicket('');
     buscador.current?.focus();
     buscador.current?.select();
   }
@@ -113,7 +119,9 @@ export default function PuntoVentaPage() {
     envio.current = true;
     setEnviando(true);
     setErrorVenta('');
+    setErrorTicket('');
     setVenta(null);
+    setTicket(null);
     try {
       const registrada = await registrarVenta(carrito.map(({ idProducto, cantidad }) => ({
         idProducto, cantidad: Number(cantidad),
@@ -123,6 +131,7 @@ export default function PuntoVentaPage() {
       setResultados([]);
       setTermino('');
       setBuscando(false);
+      await cargarTicket(registrada.idVenta);
     } catch (error) {
       const detalle = Object.entries(error.fieldErrors || {})
         .find(([campo]) => campo.endsWith('.cantidad'))?.[1];
@@ -133,6 +142,18 @@ export default function PuntoVentaPage() {
     } finally {
       envio.current = false;
       setEnviando(false);
+    }
+  }
+
+  async function cargarTicket(idVenta) {
+    setCargandoTicket(true);
+    setErrorTicket('');
+    try {
+      setTicket(await obtenerTicketVenta(idVenta));
+    } catch (error) {
+      setErrorTicket(error.message || 'La venta se registró, pero no se pudo consultar su ticket.');
+    } finally {
+      setCargandoTicket(false);
     }
   }
 
@@ -149,6 +170,16 @@ export default function PuntoVentaPage() {
       {venta && <p className="consulta-status-box" role="status">
         Venta {venta.numeroTicket} registrada por {dinero(precioEnCentimos(venta.total))}.
       </p>}
+      {cargandoTicket && <p role="status">Generando ticket de la venta confirmada…</p>}
+      {errorTicket && <div className="consulta-alert-error" role="alert">
+        <span>{errorTicket}</span>
+        {venta?.idVenta && (
+          <button type="button" disabled={cargandoTicket} onClick={() => cargarTicket(venta.idVenta)}>
+            Reintentar consulta del ticket
+          </button>
+        )}
+      </div>}
+      {ticket && <TicketTermico ticket={ticket} />}
       <div className="pos-grid">
         <section className="consulta-search-card" aria-labelledby="pos-busqueda">
           <label id="pos-busqueda" htmlFor="pos-termino">Buscar medicamento (F2)</label>

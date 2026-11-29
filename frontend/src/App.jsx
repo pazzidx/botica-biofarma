@@ -80,11 +80,11 @@ export default function App() {
               }
             />
 
-            {/* Registro de ingresos de mercadería para ADMINISTRADORA y TRABAJADORA (HU-06) */}
+            {/* Registro de ingresos de mercadería exclusivo para ADMINISTRADORA (HU-06) */}
             <Route
               path="/ingresos"
               element={
-                <ProtectedRoute allowedRoles={['ADMINISTRADORA', 'TRABAJADORA']}>
+                <ProtectedRoute allowedRoles={['ADMINISTRADORA']}>
                   <IngresosMercaderiaPage />
                 </ProtectedRoute>
               }
@@ -94,7 +94,7 @@ export default function App() {
             <Route
               path="/alertas"
               element={
-                <ProtectedRoute allowedRoles={['ADMINISTRADORA', 'TRABAJADORA']}>
+                <ProtectedRoute allowedRoles={['ADMINISTRADORA']}>
                   <AlertasInventarioPage />
                 </ProtectedRoute>
               }

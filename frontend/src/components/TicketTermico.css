@@ -1,0 +1,186 @@
+.ticket-display {
+  width: min(100%, 34rem);
+  margin: 1.25rem auto;
+  color: #111827;
+}
+
+.ticket-termico {
+  box-sizing: border-box;
+  width: 58mm;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 4mm;
+  overflow-wrap: anywhere;
+  background: #ffffff;
+  border: 1px dashed #64748b;
+  color: #111827;
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+}
+
+.ticket-termico[data-ancho="80"] {
+  width: 80mm;
+}
+
+.ticket-encabezado {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #64748b;
+  text-align: center;
+}
+
+.ticket-encabezado strong {
+  font-size: 14px;
+}
+
+.ticket-datos {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0;
+}
+
+.ticket-datos div,
+.ticket-totales div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ticket-datos dt {
+  font-weight: 700;
+}
+
+.ticket-datos dd {
+  margin: 0;
+  text-align: right;
+}
+
+.ticket-items {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.ticket-items th,
+.ticket-items td {
+  padding: 5px 2px;
+  border-top: 1px dashed #94a3b8;
+  text-align: right;
+  vertical-align: top;
+}
+
+.ticket-items th:first-child,
+.ticket-items td:first-child {
+  width: 54%;
+  text-align: left;
+}
+
+.ticket-items th:nth-child(2),
+.ticket-items td:nth-child(2) {
+  width: 12%;
+}
+
+.ticket-items td:first-child strong,
+.ticket-items td:first-child small {
+  display: block;
+}
+
+.ticket-items td:first-child small {
+  margin-top: 2px;
+}
+
+.ticket-totales {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #64748b;
+}
+
+.ticket-total {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ticket-totales p {
+  margin: 5px 0 0;
+  text-align: center;
+}
+
+.ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ticket-actions label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ticket-actions select,
+.ticket-close-btn {
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #111827;
+  font: inherit;
+}
+
+.ticket-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 0;
+  }
+
+  body.ticket-printing,
+  body.ticket-printing #root {
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  body.ticket-printing #root * {
+    visibility: hidden !important;
+  }
+
+  body.ticket-printing #root .ticket-termico,
+  body.ticket-printing #root .ticket-termico * {
+    visibility: visible !important;
+  }
+
+  body.ticket-printing #root .ticket-termico {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    width: 58mm;
+    max-width: none;
+    margin: 0;
+    padding: 2mm;
+    border: 0;
+    font-size: 9pt;
+  }
+
+  body.ticket-printing #root .ticket-termico[data-ancho="80"] {
+    width: 80mm;
+  }
+
+  body.ticket-printing #root .ticket-actions {
+    display: none !important;
+  }
+}

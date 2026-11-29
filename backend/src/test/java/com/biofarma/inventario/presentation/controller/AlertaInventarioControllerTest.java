@@ -37,19 +37,9 @@ class AlertaInventarioControllerTest {
 
     @Test
     @WithMockUser(roles = "TRABAJADORA")
-    void deberiaPermitirAccesoATrabajadora() throws Exception {
-        when(obtenerAlertasInventarioUseCase.ejecutar()).thenReturn(
-                new AlertasInventarioResponse(
-                        LocalDate.of(2026, 11, 28),
-                        0, 0, 0, 0, 0, 0,
-                        List.of(),
-                        List.of()
-                )
-        );
-
+    void deberiaRetornarForbiddenParaTrabajadora() throws Exception {
         mockMvc.perform(get("/api/v1/inventario/alertas"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalAlertas").value(0));
+                .andExpect(status().isForbidden());
     }
 
     @Test

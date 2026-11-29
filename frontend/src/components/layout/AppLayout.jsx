@@ -1,7 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { AlertTriangle, Home, LogOut, PackagePlus, Pill, Receipt, Search, Shield, User, Users } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
-import { formatearRol } from '../../utils/roleUtils';
 import './AppLayout.css';
 
 export default function AppLayout() {
@@ -62,26 +61,6 @@ export default function AppLayout() {
               <span>Historial de Ventas</span>
             </NavLink>
 
-            <NavLink
-              to="/ingresos"
-              className={({ isActive }) =>
-                `nav-item ${isActive ? 'is-active' : ''}`
-              }
-            >
-              <PackagePlus size={18} />
-              <span>Ingresos de Mercadería</span>
-            </NavLink>
-
-            <NavLink
-              to="/alertas"
-              className={({ isActive }) =>
-                `nav-item ${isActive ? 'is-active' : ''}`
-              }
-            >
-              <AlertTriangle size={18} />
-              <span>Alertas</span>
-            </NavLink>
-
             {isAdmin && (
               <>
                 <NavLink
@@ -102,6 +81,24 @@ export default function AppLayout() {
                   <Pill size={18} />
                   <span>Catálogo de Medicamentos</span>
                 </NavLink>
+                <NavLink
+                  to="/ingresos"
+                  className={({ isActive }) =>
+                    `nav-item ${isActive ? 'is-active' : ''}`
+                  }
+                >
+                  <PackagePlus size={18} />
+                  <span>Ingresos de Mercadería</span>
+                </NavLink>
+                <NavLink
+                  to="/alertas"
+                  className={({ isActive }) =>
+                    `nav-item ${isActive ? 'is-active' : ''}`
+                  }
+                >
+                  <AlertTriangle size={18} />
+                  <span>Alertas</span>
+                </NavLink>
               </>
             )}
           </nav>
@@ -115,7 +112,7 @@ export default function AppLayout() {
                 <span className="user-name">{nombreCompleto}</span>
                 <span className={`role-badge ${isAdmin ? 'role-admin' : 'role-trabajadora'}`}>
                   {isAdmin ? <Shield size={11} /> : null}
-                  {formatearRol(rol)}
+                  {rol || 'USUARIA'}
                 </span>
               </div>
             </div>

@@ -10,11 +10,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controlador REST delgado para consultar alertas preventivas de inventario (HU-07).
- * Accesible para ADMINISTRADORA y TRABAJADORA.
+ * Acceso exclusivo para el rol ADMINISTRADORA.
  */
 @RestController
 @RequestMapping("/api/v1/inventario/alertas")
-@PreAuthorize("hasAnyRole('ADMINISTRADORA', 'TRABAJADORA')")
+@PreAuthorize("hasRole('ADMINISTRADORA')")
 public class AlertaInventarioController {
 
     private final ObtenerAlertasInventarioUseCase obtenerAlertasInventarioUseCase;

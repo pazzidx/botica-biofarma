@@ -353,6 +353,22 @@ export default function HistorialVentasPage() {
                     </div>
                   </div>
 
+                  {esAdministradora && detalleSeleccionado.codigoReceta && (
+                    <section aria-labelledby="ventas-constancia">
+                      <h3 id="ventas-constancia">Constancia de receta retenida</h3>
+                      <div className="ventas-meta-grid">
+                        <div>
+                          <span className="meta-label">Código o número de receta</span>
+                          <strong>{detalleSeleccionado.codigoReceta}</strong>
+                        </div>
+                        <div>
+                          <span className="meta-label">Observación del documento físico retenido</span>
+                          <strong>{detalleSeleccionado.observacionReceta}</strong>
+                        </div>
+                      </div>
+                    </section>
+                  )}
+
                   <div className="ventas-table-wrap">
                     <table className="ventas-table">
                       <thead>

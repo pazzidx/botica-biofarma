@@ -14,6 +14,9 @@ export default function PuntoVentaPage() {
   const [termino, setTermino] = useState('');
   const [resultados, setResultados] = useState([]);
   const [carrito, setCarrito] = useState([]);
+  const [codigoReceta, setCodigoReceta] = useState('');
+  const [observacionReceta, setObservacionReceta] = useState('');
+  const requiereReceta = carrito.some(item => item.requiereReceta);
   const [buscando, setBuscando] = useState(false);
   const [errorBusqueda, setErrorBusqueda] = useState('');
   const [errorVenta, setErrorVenta] = useState('');
@@ -77,6 +80,14 @@ export default function PuntoVentaPage() {
     };
   }, [termino]);
 
+  function actualizarCarrito(items) {
+    setCarrito(items);
+    if (!items.some(item => item.requiereReceta)) {
+      setCodigoReceta('');
+      setObservacionReceta('');
+    }
+  }
+
   function agregar(medicamentos) {
     const actualizado = new Map(carrito.map(item => [item.idProducto, item]));
     for (const medicamento of medicamentos) {
@@ -88,7 +99,7 @@ export default function PuntoVentaPage() {
       }
       actualizado.set(medicamento.idProducto, { ...medicamento, cantidad });
     }
-    setCarrito([...actualizado.values()]);
+    actualizarCarrito([...actualizado.values()]);
     setErrorVenta('');
     setVenta(null);
     setTicket(null);
@@ -116,6 +127,15 @@ export default function PuntoVentaPage() {
     event.preventDefault();
     if (envio.current || !carrito.length || carrito.some(validar)) return;
 
+    const constancia = requiereReceta ? {
+      codigoReceta: codigoReceta.trim(),
+      observacionReceta: observacionReceta.trim(),
+    } : undefined;
+    if (constancia && (!constancia.codigoReceta || !constancia.observacionReceta)) {
+      setErrorVenta('Complete el código o número de receta y la observación de la constancia.');
+      return;
+    }
+
     envio.current = true;
     setEnviando(true);
     setErrorVenta('');
@@ -125,9 +145,9 @@ export default function PuntoVentaPage() {
     try {
       const registrada = await registrarVenta(carrito.map(({ idProducto, cantidad }) => ({
         idProducto, cantidad: Number(cantidad),
-      })));
+      })), constancia);
       setVenta(registrada);
-      setCarrito([]);
+      actualizarCarrito([]);
       setResultados([]);
       setTermino('');
       setBuscando(false);
@@ -240,6 +260,7 @@ export default function PuntoVentaPage() {
                   <div>
                     <strong>{item.nombreComercial}</strong>
                     <small>{dinero(precioEnCentimos(item.precioVenta))} por unidad</small>
+                    {item.requiereReceta && <small className="consulta-validation-msg">Requiere receta retenida</small>}
                     {error && <small className="consulta-validation-msg" id={`pos-error-${item.idProducto}`}>{error}</small>}
                   </div>
                   <input type="number" min="1" step="1" max={item.stockActual} disabled={enviando}
@@ -251,13 +272,24 @@ export default function PuntoVentaPage() {
                   <button type="button" className="pos-quitar" disabled={enviando}
                     aria-label={`Quitar ${item.nombreComercial}`}
                     onClick={() => {
-                      setCarrito(carrito.filter(producto => producto.idProducto !== item.idProducto));
+                      actualizarCarrito(carrito.filter(producto => producto.idProducto !== item.idProducto));
                       setErrorVenta('');
                     }}>Quitar</button>
                 </li>
               );
             })}
           </ul>
+          {requiereReceta && (
+            <fieldset className="pos-constancia" disabled={enviando}>
+              <legend>Constancia de receta retenida</legend>
+              <label htmlFor="pos-codigo-receta">Código o número de receta</label>
+              <input id="pos-codigo-receta" maxLength={50} required value={codigoReceta}
+                onChange={event => setCodigoReceta(event.target.value)} />
+              <label htmlFor="pos-observacion-receta">Observación del documento físico retenido</label>
+              <textarea id="pos-observacion-receta" maxLength={255} rows={2} required value={observacionReceta}
+                onChange={event => setObservacionReceta(event.target.value)} />
+            </fieldset>
+          )}
           {errorVenta && <p className="consulta-alert-error" role="alert">{errorVenta}</p>}
           <div className="pos-total" aria-live="polite">Total <strong>{dinero(total)}</strong></div>
           <button className="consulta-submit-btn" type="submit" disabled={enviando || !carrito.length || carrito.some(validar)}>

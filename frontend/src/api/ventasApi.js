@@ -8,8 +8,8 @@ export async function buscarDisponibilidadVenta(termino, signal) {
   return data;
 }
 
-export async function registrarVenta(items) {
-  const { data } = await httpClient.post('/api/v1/ventas', { items });
+export async function registrarVenta(items, constancia) {
+  const { data } = await httpClient.post('/api/v1/ventas', { items, ...constancia });
   return data;
 }
 

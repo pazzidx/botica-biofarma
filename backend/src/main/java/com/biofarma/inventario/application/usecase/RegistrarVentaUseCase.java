@@ -6,6 +6,7 @@ import com.biofarma.inventario.application.mapper.VentaMapper;
 import com.biofarma.inventario.domain.exception.DatosVentaInvalidosException;
 import com.biofarma.inventario.domain.exception.MedicamentoNoEncontradoException;
 import com.biofarma.inventario.domain.exception.StockInsuficienteException;
+import com.biofarma.inventario.domain.model.ConstanciaReceta;
 import com.biofarma.inventario.domain.model.DetalleVenta;
 import com.biofarma.inventario.domain.model.Lote;
 import com.biofarma.inventario.domain.model.Venta;
@@ -65,24 +66,32 @@ public class RegistrarVentaUseCase {
         LocalDateTime fecha = LocalDateTime.now(ZoneId.of("America/Lima"));
         List<DetalleVenta> detalles = new ArrayList<>();
         // El orden de productos es estable para ventas con carritos superpuestos.
-        cantidades.forEach((id, cantidad) -> descontar(id, cantidad, fecha.toLocalDate(), detalles));
+        ConstanciaReceta constancia = null;
+        for (var item : cantidades.entrySet()) {
+            constancia = descontar(item.getKey(), item.getValue(), fecha.toLocalDate(), detalles, request, constancia);
+        }
         BigDecimal total = detalles.stream().map(DetalleVenta::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (total.compareTo(TOTAL_MAXIMO) > 0) {
             throw new DatosVentaInvalidosException("El total supera el importe máximo de una venta.");
         }
         Venta venta = new Venta(null, generarNumero(), usuario.idUsuario(), usuario.codigoUsuario(),
-                null, fecha, total, "COMPLETADA", detalles);
+                null, fecha, total, "COMPLETADA", detalles, constancia);
         return mapper.toDetalleResponse(ventas.guardar(venta));
     }
 
-    private void descontar(Integer id, long cantidad, LocalDate hoy, List<DetalleVenta> detalles) {
+    private ConstanciaReceta descontar(Integer id, long cantidad, LocalDate hoy, List<DetalleVenta> detalles,
+                                        RegistrarVentaRequest request, ConstanciaReceta constancia) {
         List<Lote> vigentes = lotes.listarVigentesFefo(id, hoy);
         var medicamento = medicamentos.findById(id)
                 .orElseThrow(() -> new MedicamentoNoEncontradoException(id));
         if (!medicamento.isActivo()) {
             throw new DatosVentaInvalidosException("El medicamento " + medicamento.getNombreComercial()
                     + " está inactivo.");
+        }
+
+        if (medicamento.isRequiereReceta() && constancia == null) {
+            constancia = new ConstanciaReceta(request.codigoReceta(), request.observacionReceta());
         }
 
         long stockLotes = vigentes.stream().mapToLong(Lote::getCantidadActual).sum();
@@ -111,6 +120,7 @@ public class RegistrarVentaUseCase {
                 break;
             }
         }
+        return constancia;
     }
 
     private String generarNumero() {

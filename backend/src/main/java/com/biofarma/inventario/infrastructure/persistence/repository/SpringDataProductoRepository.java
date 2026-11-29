@@ -63,6 +63,19 @@ public interface SpringDataProductoRepository extends JpaRepository<ProductoEnti
             @Param("cantidad") int cantidad
     );
 
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            UPDATE ProductoEntity p
+            SET p.stockActual = p.stockActual - :cantidad
+            WHERE p.idProducto = :idProducto
+              AND p.stockActual >= :cantidad
+              AND p.activo = true
+            """)
+    int decrementarStock(
+            @Param("idProducto") Integer idProducto,
+            @Param("cantidad") int cantidad
+    );
+
     interface ProductoStockProjection {
         Integer getIdProducto();
 

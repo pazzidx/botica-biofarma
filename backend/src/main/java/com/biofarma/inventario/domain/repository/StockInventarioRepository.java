@@ -33,4 +33,14 @@ public interface StockInventarioRepository {
      * @return stock actual, o {@code 0} si el producto no existe
      */
     int obtenerStockActual(Integer idProducto);
+
+    /**
+     * Decrementa de forma atómica el stock actual del producto al confirmar una venta (HU-08),
+     * validando que exista stock suficiente para evitar saldos negativos.
+     *
+     * @param idProducto identificador del medicamento
+     * @param cantidad cantidad vendida (> 0)
+     * @return cantidad de filas actualizadas (0 si el producto no existe o el stock es insuficiente)
+     */
+    int decrementarStock(Integer idProducto, int cantidad);
 }

@@ -1,5 +1,18 @@
 import httpClient from './httpClient';
 
+export async function buscarDisponibilidadVenta(termino, signal) {
+  const { data } = await httpClient.get('/api/v1/ventas/disponibilidad', {
+    params: { termino },
+    signal,
+  });
+  return data;
+}
+
+export async function registrarVenta(items) {
+  const { data } = await httpClient.post('/api/v1/ventas', { items });
+  return data;
+}
+
 /**
  * Consulta el historial de ventas.
  * El servidor determina identidad y rol directamente desde el token JWT.

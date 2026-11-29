@@ -84,19 +84,16 @@ export default function InicioPage() {
               </Link>
             </div>
 
-            <div className="action-card is-upcoming">
+            <div className="action-card is-active-module">
               <div className="card-header">
-                <div className="card-icon">
+                <div className="card-icon is-primary">
                   <ShoppingBag size={24} />
                 </div>
-                <span className="badge-upcoming">Sprint 3</span>
+                <span className="badge-ready">Módulo habilitado</span>
               </div>
               <h2 className="card-title">Punto de Venta (POS)</h2>
-              <p className="card-desc">
-                Ventas multiproducto con descuento automático por lógica FEFO,
-                impresión térmica de tickets y retención de recetas.
-              </p>
-              <span className="card-note">Próxima implementación (HU-08 a HU-10)</span>
+              <p className="card-desc">Busque medicamentos y confirme ventas en mostrador.</p>
+              <Link to="/ventas/nueva" className="card-action-btn">Nueva venta</Link>
             </div>
 
             <div className="action-card is-upcoming">
@@ -152,19 +149,16 @@ export default function InicioPage() {
               </Link>
             </div>
 
-            <div className="action-card is-upcoming">
+            <div className="action-card is-active-module">
               <div className="card-header">
-                <div className="card-icon">
+                <div className="card-icon is-primary">
                   <ShoppingBag size={24} />
                 </div>
-                <span className="badge-upcoming">Sprint 3</span>
+                <span className="badge-ready">Módulo habilitado</span>
               </div>
               <h2 className="card-title">Registro de Ventas</h2>
-              <p className="card-desc">
-                Carrito de venta en mostrador con cálculo automático, descuento FEFO y
-                emisión de comprobante interno de venta.
-              </p>
-              <span className="card-note">En desarrollo para próximo Sprint</span>
+              <p className="card-desc">Busque medicamentos y confirme ventas en mostrador.</p>
+              <Link to="/ventas/nueva" className="card-action-btn">Nueva venta</Link>
             </div>
 
             <div className="action-card is-upcoming">

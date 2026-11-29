@@ -60,4 +60,12 @@ public class ProductoStockInventarioAdapter implements StockInventarioRepository
                 .map(ProductoStockProjection::getStockActual)
                 .orElse(0);
     }
+
+    @Override
+    public int decrementarStock(Integer idProducto, int cantidad) {
+        if (idProducto == null || cantidad <= 0) {
+            return 0;
+        }
+        return springDataProductoRepository.decrementarStock(idProducto, cantidad);
+    }
 }

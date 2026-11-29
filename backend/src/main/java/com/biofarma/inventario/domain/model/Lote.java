@@ -131,6 +131,14 @@ public class Lote {
         );
     }
 
+    public Lote descontarCantidad(int cantidad) {
+        if (cantidad <= 0 || cantidad > cantidadActual) {
+            throw new IllegalArgumentException("Cantidad inválida para el lote " + numeroLote);
+        }
+        return reconstruir(idLote, idProducto, numeroLote, registroSanitario, fechaVencimiento,
+                cantidadInicial, cantidadActual - cantidad, precioCompra, precioVenta, fechaIngreso);
+    }
+
     /**
      * Indica si el lote ya está vencido o vence el mismo día de referencia.
      */

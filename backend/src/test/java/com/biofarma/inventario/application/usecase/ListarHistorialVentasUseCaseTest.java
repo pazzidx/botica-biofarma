@@ -71,6 +71,38 @@ class ListarHistorialVentasUseCaseTest {
         verify(ventaRepository, never()).listarPorUsuarioOrdenadasPorFechaDesc(1);
     }
 
+    @Test
+    void deberiaPermitirAAdministradoraFiltrarPorTrabajadorEspecifico() {
+        when(authenticatedUserProvider.obtenerUsuarioAutenticado())
+                .thenReturn(new AuthenticatedUser(1, "admin", RolNombre.ADMINISTRADORA));
+
+        Venta ventaTrab1 = crearVenta(10, "T-2026-0001", 2, "trab01", "Lucia Gomez");
+        when(ventaRepository.listarPorUsuarioOrdenadasPorFechaDesc(2)).thenReturn(List.of(ventaTrab1));
+
+        List<VentaResumenResponse> resultado = useCase.ejecutar(2);
+
+        assertEquals(1, resultado.size());
+        assertEquals("trab01", resultado.get(0).codigoUsuario());
+        verify(ventaRepository).listarPorUsuarioOrdenadasPorFechaDesc(2);
+        verify(ventaRepository, never()).listarTodasOrdenadasPorFechaDesc();
+    }
+
+    @Test
+    void deberiaIgnorarFiltroDeOtroUsuarioCuandoRolEsTrabajadora() {
+        when(authenticatedUserProvider.obtenerUsuarioAutenticado())
+                .thenReturn(new AuthenticatedUser(2, "trab01", RolNombre.TRABAJADORA));
+
+        Venta ventaPropia = crearVenta(10, "T-2026-0001", 2, "trab01", "Lucia Gomez");
+        when(ventaRepository.listarPorUsuarioOrdenadasPorFechaDesc(2)).thenReturn(List.of(ventaPropia));
+
+        List<VentaResumenResponse> resultado = useCase.ejecutar(99);
+
+        assertEquals(1, resultado.size());
+        assertEquals(2, resultado.get(0).idUsuario());
+        verify(ventaRepository).listarPorUsuarioOrdenadasPorFechaDesc(2);
+        verify(ventaRepository, never()).listarPorUsuarioOrdenadasPorFechaDesc(99);
+    }
+
     private Venta crearVenta(Integer idVenta, String ticket, Integer idUsuario, String codigo, String nombre) {
         DetalleVenta detalle = new DetalleVenta(1, 1, "Paracetamol 500mg", "LOT-2026-A", 2, new BigDecimal("12.50"), new BigDecimal("25.00"));
         return new Venta(

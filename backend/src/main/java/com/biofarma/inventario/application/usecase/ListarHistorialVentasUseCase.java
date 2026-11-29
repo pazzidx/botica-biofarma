@@ -33,11 +33,25 @@ public class ListarHistorialVentasUseCase {
 
     @Transactional(readOnly = true)
     public List<VentaResumenResponse> ejecutar() {
+        return ejecutar(null);
+    }
+
+    /**
+     * Lista el historial de ventas aplicando filtro por usuario responsable únicamente
+     * cuando quien consulta tiene rol ADMINISTRADORA (HU-03 / HU-11).
+     */
+    @Transactional(readOnly = true)
+    public List<VentaResumenResponse> ejecutar(Integer idUsuarioFiltro) {
         AuthenticatedUser usuarioActual = authenticatedUserProvider.obtenerUsuarioAutenticado();
 
-        List<Venta> ventas = usuarioActual.esAdministradora()
-                ? ventaRepository.listarTodasOrdenadasPorFechaDesc()
-                : ventaRepository.listarPorUsuarioOrdenadasPorFechaDesc(usuarioActual.idUsuario());
+        List<Venta> ventas;
+        if (usuarioActual.esAdministradora()) {
+            ventas = idUsuarioFiltro != null
+                    ? ventaRepository.listarPorUsuarioOrdenadasPorFechaDesc(idUsuarioFiltro)
+                    : ventaRepository.listarTodasOrdenadasPorFechaDesc();
+        } else {
+            ventas = ventaRepository.listarPorUsuarioOrdenadasPorFechaDesc(usuarioActual.idUsuario());
+        }
 
         return ventas.stream()
                 .map(ventaMapper::toResumenResponse)

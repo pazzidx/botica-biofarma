@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { listarHistorialVentas, obtenerDetalleVenta } from '../../api/ventasApi';
+import { listarUsuarios } from '../../api/usuariosApi';
 import { useAuth } from '../../context/useAuth';
 import './HistorialVentasPage.css';
 
@@ -36,32 +37,41 @@ export default function HistorialVentasPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busqueda, setBusqueda] = useState('');
+  const [filtroUsuarioId, setFiltroUsuarioId] = useState('');
+  const [usuariosFiltro, setUsuariosFiltro] = useState([]);
 
   const [detalleSeleccionado, setDetalleSeleccionado] = useState(null);
   const [loadingDetalle, setLoadingDetalle] = useState(false);
   const [errorDetalle, setErrorDetalle] = useState('');
 
-  const cargarHistorial = useCallback(async () => {
+  const cargarHistorial = useCallback(async (idUsuario = filtroUsuarioId) => {
     setLoading(true);
     setError('');
     try {
-      const data = await listarHistorialVentas();
+      const data = await listarHistorialVentas(idUsuario ? Number(idUsuario) : null);
       setVentas(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(err.message || 'No se pudo cargar el historial de ventas.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [filtroUsuarioId]);
 
   useEffect(() => {
     let active = true;
-    listarHistorialVentas()
-      .then((data) => {
-        if (active) {
-          setVentas(Array.isArray(data) ? data : []);
-          setError('');
+    const promesas = [listarHistorialVentas(null)];
+    if (esAdministradora) {
+      promesas.push(listarUsuarios().catch(() => []));
+    }
+
+    Promise.all(promesas)
+      .then(([dataVentas, dataUsuarios]) => {
+        if (!active) return;
+        setVentas(Array.isArray(dataVentas) ? dataVentas : []);
+        if (esAdministradora && Array.isArray(dataUsuarios)) {
+          setUsuariosFiltro(dataUsuarios);
         }
+        setError('');
       })
       .catch((err) => {
         if (active) {
@@ -74,7 +84,13 @@ export default function HistorialVentasPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [esAdministradora]);
+
+  const handleFiltroUsuarioChange = (event) => {
+    const nuevoId = event.target.value;
+    setFiltroUsuarioId(nuevoId);
+    cargarHistorial(nuevoId);
+  };
 
   const handleVerDetalle = async (idVenta) => {
     setLoadingDetalle(true);
@@ -201,10 +217,27 @@ export default function HistorialVentasPage() {
               aria-label="Buscar en historial de ventas"
             />
           </div>
+          {esAdministradora && (
+            <select
+              className="ventas-user-filter"
+              aria-label="Filtrar por trabajador responsable"
+              value={filtroUsuarioId}
+              onChange={handleFiltroUsuarioChange}
+              disabled={loading}
+            >
+              <option value="">Todos los trabajadores</option>
+              {usuariosFiltro.map((u) => (
+                <option key={u.idUsuario} value={String(u.idUsuario)}>
+                  {u.nombres} {u.apellidos} ({u.codigoUsuario})
+                  {u.activo ? '' : ' · Inactivo'}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             type="button"
             className="ventas-btn-refresh"
-            onClick={cargarHistorial}
+            onClick={() => cargarHistorial(filtroUsuarioId)}
             disabled={loading}
           >
             <RefreshCw size={15} className={loading ? 'spin' : ''} />

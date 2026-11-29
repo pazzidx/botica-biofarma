@@ -10,6 +10,7 @@ import ConsultaStockPage from './pages/inventario/ConsultaStockPage';
 import IngresosMercaderiaPage from './pages/inventario/IngresosMercaderiaPage';
 import AlertasInventarioPage from './pages/inventario/AlertasInventarioPage';
 import HistorialVentasPage from './pages/ventas/HistorialVentasPage';
+import PuntoVentaPage from './pages/ventas/PuntoVentaPage';
 import AccesoDenegadoPage from './pages/error/AccesoDenegadoPage';
 
 export default function App() {
@@ -30,6 +31,14 @@ export default function App() {
           >
             {/* Inicio disponible para cualquier usuario autenticado */}
             <Route path="/inicio" element={<InicioPage />} />
+            <Route
+              path="/ventas/nueva"
+              element={
+                <ProtectedRoute allowedRoles={['ADMINISTRADORA', 'TRABAJADORA']}>
+                  <PuntoVentaPage />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Historial de ventas con restricción por trabajadora entre turnos (HU-03) */}
             <Route

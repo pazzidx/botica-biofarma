@@ -1,12 +1,15 @@
 package com.biofarma.inventario.presentation.controller;
 
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.biofarma.inventario.application.dto.DetalleVentaResponse;
 import com.biofarma.inventario.application.dto.VentaDetalleResponse;
+import com.biofarma.inventario.application.usecase.ConsultarDisponibilidadVentaUseCase;
+import com.biofarma.inventario.application.usecase.RegistrarVentaUseCase;
 import com.biofarma.inventario.application.dto.VentaResumenResponse;
 import com.biofarma.inventario.application.usecase.ListarHistorialVentasUseCase;
 import com.biofarma.inventario.application.usecase.ObtenerDetalleVentaUseCase;
@@ -30,6 +33,20 @@ class VentaControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private RegistrarVentaUseCase registrarVentaUseCase;
+
+    @MockitoBean
+    private ConsultarDisponibilidadVentaUseCase consultarDisponibilidadVentaUseCase;
+
+    @Test
+    void registroDeVentasRequiereAutenticacion() throws Exception {
+        mockMvc.perform(post("/api/v1/ventas")
+                        .contentType("application/json")
+                        .content("{\"items\":[{\"idProducto\":1,\"cantidad\":1}]}"))
+                .andExpect(status().isUnauthorized());
+    }
 
     @MockitoBean
     private ListarHistorialVentasUseCase listarHistorialVentasUseCase;

@@ -46,4 +46,31 @@ public class VentaEntityMapper {
                 entity.getSubtotal()
         );
     }
+
+    public VentaEntity toEntity(Venta venta, UsuarioEntity usuario) {
+        VentaEntity entity = new VentaEntity();
+        entity.setIdVenta(venta.getIdVenta());
+        entity.setNumeroTicket(venta.getNumeroTicket());
+        entity.setUsuario(usuario);
+        entity.setFechaVenta(venta.getFechaVenta());
+        entity.setTotal(venta.getTotal());
+        entity.setEstado(venta.getEstado());
+
+        for (DetalleVenta detalle : venta.getDetalles()) {
+            entity.agregarDetalle(toDetalleEntity(detalle));
+        }
+        return entity;
+    }
+
+    private DetalleVentaEntity toDetalleEntity(DetalleVenta detalle) {
+        DetalleVentaEntity entity = new DetalleVentaEntity();
+        entity.setIdDetalle(detalle.getIdDetalle());
+        entity.setIdLote(detalle.getIdLote());
+        entity.setNombreProducto(detalle.getNombreProducto());
+        entity.setNumeroLote(detalle.getNumeroLote());
+        entity.setCantidad(detalle.getCantidad());
+        entity.setPrecioUnitario(detalle.getPrecioUnitario());
+        entity.setSubtotal(detalle.getSubtotal());
+        return entity;
+    }
 }

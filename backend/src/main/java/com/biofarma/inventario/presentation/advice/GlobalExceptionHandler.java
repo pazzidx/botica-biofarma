@@ -17,6 +17,8 @@ import com.biofarma.inventario.domain.exception.UsuarioNoEncontradoException;
 import com.biofarma.inventario.domain.exception.VentaNoEncontradaException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
+import com.biofarma.inventario.domain.exception.DatosVentaInvalidosException;
+import com.biofarma.inventario.domain.exception.StockInsuficienteException;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -348,6 +350,20 @@ public class GlobalExceptionHandler {
                 request.getRequestURI(),
                 Map.of()
         );
+    }
+
+    @ExceptionHandler(DatosVentaInvalidosException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidVenta(DatosVentaInvalidosException ex,
+                                                               HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Venta inválida", ex.getMessage(),
+                request.getRequestURI(), Map.of());
+    }
+
+    @ExceptionHandler(StockInsuficienteException.class)
+    public ResponseEntity<ApiErrorResponse> handleStockInsuficiente(StockInsuficienteException ex,
+                                                                  HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, "Stock insuficiente", ex.getMessage(),
+                request.getRequestURI(), Map.of("cantidadDisponible", String.valueOf(ex.getDisponible())));
     }
 
     @ExceptionHandler(VentaNoEncontradaException.class)

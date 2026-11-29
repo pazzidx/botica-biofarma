@@ -3,14 +3,16 @@ import {
   AlertCircle,
   Eye,
   Lock,
+  Printer,
   Receipt,
   RefreshCw,
   Search,
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { listarHistorialVentas, obtenerDetalleVenta } from '../../api/ventasApi';
+import { listarHistorialVentas, obtenerDetalleVenta, obtenerTicketVenta } from '../../api/ventasApi';
 import { useAuth } from '../../context/useAuth';
+import TicketTermico from '../../components/TicketTermico.jsx';
 import './HistorialVentasPage.css';
 
 function formatearFecha(fechaIso) {
@@ -40,6 +42,9 @@ export default function HistorialVentasPage() {
   const [detalleSeleccionado, setDetalleSeleccionado] = useState(null);
   const [loadingDetalle, setLoadingDetalle] = useState(false);
   const [errorDetalle, setErrorDetalle] = useState('');
+  const [ticketSeleccionado, setTicketSeleccionado] = useState(null);
+  const [loadingTicket, setLoadingTicket] = useState(false);
+  const [errorTicket, setErrorTicket] = useState('');
 
   const cargarHistorial = useCallback(async () => {
     setLoading(true);
@@ -87,6 +92,19 @@ export default function HistorialVentasPage() {
       setErrorDetalle(err.message || 'No se pudo obtener el detalle de la venta.');
     } finally {
       setLoadingDetalle(false);
+    }
+  };
+
+  const handleVerTicket = async (idVenta) => {
+    setLoadingTicket(true);
+    setErrorTicket('');
+    setTicketSeleccionado(null);
+    try {
+      setTicketSeleccionado(await obtenerTicketVenta(idVenta));
+    } catch (err) {
+      setErrorTicket(err.message || 'No se pudo consultar el ticket de la venta.');
+    } finally {
+      setLoadingTicket(false);
     }
   };
 
@@ -185,6 +203,13 @@ export default function HistorialVentasPage() {
         </div>
       )}
 
+      {errorTicket && (
+        <div className="ventas-alert ventas-alert-error" role="alert">
+          <AlertCircle size={18} />
+          <span>{errorTicket}</span>
+        </div>
+      )}
+
       <section className="ventas-card">
         <div className="ventas-toolbar">
           <div className="ventas-search-box">
@@ -260,6 +285,14 @@ export default function HistorialVentasPage() {
                       >
                         <Eye size={15} />
                         <span>Ver detalle</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="ventas-btn-detail"
+                        onClick={() => handleVerTicket(venta.idVenta)}
+                      >
+                        <Printer size={15} />
+                        <span>Ver / reimprimir ticket</span>
                       </button>
                     </td>
                   </tr>
@@ -348,6 +381,34 @@ export default function HistorialVentasPage() {
                   </div>
                 </div>
               )
+            )}
+          </div>
+        </div>
+      )}
+      {(loadingTicket || ticketSeleccionado) && (
+        <div className="ventas-modal-backdrop" role="dialog" aria-modal="true" aria-label="Ticket de venta">
+          <div className="ventas-modal">
+            <div className="ventas-modal-header">
+              <div>
+                <span className="ventas-eyebrow">Copia de ticket interno</span>
+                <h2>{loadingTicket ? 'Consultando ticket…' : ticketSeleccionado.numeroOperacion}</h2>
+              </div>
+              <button
+                type="button"
+                className="ventas-modal-close"
+                onClick={() => setTicketSeleccionado(null)}
+                disabled={loadingTicket}
+                aria-label="Cerrar ticket"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {loadingTicket ? (
+              <div className="ventas-empty-state">Consultando la venta sin modificar su inventario…</div>
+            ) : (
+              <div className="ventas-modal-body">
+                <TicketTermico ticket={ticketSeleccionado} onCerrar={() => setTicketSeleccionado(null)} />
+              </div>
             )}
           </div>
         </div>

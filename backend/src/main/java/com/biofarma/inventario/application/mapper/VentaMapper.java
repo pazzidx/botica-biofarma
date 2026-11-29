@@ -1,6 +1,8 @@
 package com.biofarma.inventario.application.mapper;
 
 import com.biofarma.inventario.application.dto.DetalleVentaResponse;
+import com.biofarma.inventario.application.dto.TicketItemResponse;
+import com.biofarma.inventario.application.dto.TicketVentaResponse;
 import com.biofarma.inventario.application.dto.VentaDetalleResponse;
 import com.biofarma.inventario.application.dto.VentaResumenResponse;
 import com.biofarma.inventario.domain.model.DetalleVenta;
@@ -46,10 +48,44 @@ public class VentaMapper {
         );
     }
 
+    public TicketVentaResponse toTicketResponse(Venta venta) {
+        List<TicketItemResponse> items = venta.getDetalles().stream()
+                .map(this::toTicketItemResponse)
+                .toList();
+
+        return new TicketVentaResponse(
+                venta.getIdVenta(),
+                "Botica Biofarma",
+                "TICKET INTERNO DE VENTA",
+                venta.obtenerNumeroOperacion(),
+                venta.getNumeroTicket(),
+                venta.getFechaVenta(),
+                venta.obtenerResponsableVisible(),
+                venta.getCodigoUsuario(),
+                venta.getEstado(),
+                "PEN",
+                "S/",
+                venta.getCantidadItems(),
+                venta.getTotal(),
+                items
+        );
+    }
+
     private DetalleVentaResponse toDetalleItemResponse(DetalleVenta detalle) {
         return new DetalleVentaResponse(
                 detalle.getIdDetalle(),
                 detalle.getIdLote(),
+                detalle.getNombreProducto(),
+                detalle.getNumeroLote(),
+                detalle.getCantidad(),
+                detalle.getPrecioUnitario(),
+                detalle.getSubtotal()
+        );
+    }
+
+    private TicketItemResponse toTicketItemResponse(DetalleVenta detalle) {
+        return new TicketItemResponse(
+                detalle.getIdDetalle(),
                 detalle.getNombreProducto(),
                 detalle.getNumeroLote(),
                 detalle.getCantidad(),

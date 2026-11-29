@@ -29,3 +29,11 @@ export async function obtenerDetalleVenta(idVenta) {
   const response = await httpClient.get(`/api/v1/ventas/${idVenta}`);
   return response.data;
 }
+
+/**
+ * Consulta el ticket persistido de una venta; esta operación no registra ni modifica ventas.
+ */
+export async function obtenerTicketVenta(idVenta) {
+  const response = await httpClient.get(`/api/v1/ventas/${idVenta}/ticket`);
+  return response.data;
+}

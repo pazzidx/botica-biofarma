@@ -22,6 +22,7 @@ import {
   registrarUsuario,
 } from '../../api/usuariosApi';
 import { useAuth } from '../../context/useAuth';
+import { formatearRol } from '../../utils/roleUtils';
 import './UsuariosPage.css';
 
 const INITIAL_FORM = {
@@ -32,7 +33,13 @@ const INITIAL_FORM = {
 };
 
 const CODIGO_REGEX = /^[A-Za-z0-9._-]+$/;
-const SOLO_LETRAS_REGEX = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/;
+const SOLO_LETRAS_REGEX = /^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]+$/;
+
+function formatearNombrePropio(valor) {
+  return valor
+    .replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]/g, '')
+    .replace(/(^|\s+)([a-záéíóúüñ])/g, (_, sep, letra) => sep + letra.toLocaleUpperCase('es-PE'));
+}
 
 function validarCampoNombre(valor, etiqueta) {
   const limpio = valor.trim();
@@ -175,18 +182,10 @@ export default function UsuariosPage() {
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    const esCampoNombre = name === 'nombres' || name === 'apellidos';
+    const valorFinal = esCampoNombre ? formatearNombrePropio(value) : value;
 
-    if (name === 'nombres' || name === 'apellidos') {
-      const etiqueta = name === 'nombres' ? 'Los nombres' : 'Los apellidos';
-      if (value.trim() && !SOLO_LETRAS_REGEX.test(value.trim())) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          [name]: `${etiqueta} solo pueden contener letras, tildes, ñ y espacios (sin números ni símbolos).`,
-        }));
-        return;
-      }
-    }
+    setForm((prev) => ({ ...prev, [name]: valorFinal }));
 
     setFieldErrors((prev) => {
       if (!prev[name]) return prev;
@@ -222,7 +221,7 @@ export default function UsuariosPage() {
       setUsuarios((prev) => [creado, ...prev]);
       setFeedback({
         type: 'success',
-        message: `Trabajadora "${creado.codigoUsuario}" registrada correctamente.`,
+        message: `Trabajador "${creado.codigoUsuario}" registrado correctamente.`,
       });
     } catch (error) {
       if (error.fieldErrors && Object.keys(error.fieldErrors).length > 0) {
@@ -251,9 +250,10 @@ export default function UsuariosPage() {
 
   const handleEditChange = (event) => {
     const { name, value } = event.target;
-    setEditForm((prev) => ({ ...prev, [name]: value }));
+    const valorFinal = formatearNombrePropio(value);
+    setEditForm((prev) => ({ ...prev, [name]: valorFinal }));
     const etiqueta = name === 'nombres' ? 'Los nombres' : 'Los apellidos';
-    const errorMsg = validarCampoNombre(value, etiqueta);
+    const errorMsg = validarCampoNombre(valorFinal, etiqueta);
     setEditErrors((prev) => {
       const next = { ...prev };
       if (errorMsg) {
@@ -399,11 +399,11 @@ export default function UsuariosPage() {
             <strong className="stat-value">{usuarios.length}</strong>
           </div>
           <div className="stat-chip">
-            <span className="stat-label">Administradoras</span>
+            <span className="stat-label">Administradores</span>
             <strong className="stat-value">{resumenRoles.administradoras}</strong>
           </div>
           <div className="stat-chip">
-            <span className="stat-label">Trabajadoras</span>
+            <span className="stat-label">Trabajadores</span>
             <strong className="stat-value">{resumenRoles.trabajadoras}</strong>
           </div>
         </div>
@@ -428,7 +428,7 @@ export default function UsuariosPage() {
           <div className="panel-heading">
             <UserPlus size={20} aria-hidden="true" />
             <div>
-              <h2 id="titulo-registro">Nueva Cuenta de Trabajadora</h2>
+              <h2 id="titulo-registro">Nueva Cuenta de Trabajador</h2>
               <p>Complete los datos para habilitar un acceso de mostrador con contraseña cifrada.</p>
             </div>
           </div>
@@ -516,13 +516,13 @@ export default function UsuariosPage() {
               <span className="fixed-role-label">Rol asignado</span>
               <div className="fixed-role-badge" aria-label="Rol fijo asignado">
                 <ShieldCheck size={16} aria-hidden="true" />
-                <span>TRABAJADORA — Atención en mostrador y venta</span>
+                <span>TRABAJADOR — Atención en mostrador y venta</span>
               </div>
             </div>
 
             <button type="submit" className="primary-btn" disabled={submitting}>
               <UserPlus size={18} aria-hidden="true" />
-              {submitting ? 'Registrando cuenta...' : 'Registrar Trabajadora'}
+              {submitting ? 'Registrando cuenta...' : 'Registrar Trabajador'}
             </button>
           </form>
         </section>
@@ -614,7 +614,7 @@ export default function UsuariosPage() {
                               user.rol === 'ADMINISTRADORA' ? 'role-admin' : 'role-worker'
                             }`}
                           >
-                            {user.rol}
+                            {formatearRol(user.rol)}
                           </span>
                         </td>
                         <td>
@@ -750,7 +750,7 @@ export default function UsuariosPage() {
               <div>
                 <h3 id="modal-delete-title">Confirmar eliminación</h3>
                 <p>
-                  Trabajadora: <code className="code-pill">{confirmDeleteUser.codigoUsuario}</code>
+                  Trabajador: <code className="code-pill">{confirmDeleteUser.codigoUsuario}</code>
                 </p>
               </div>
               <button
@@ -768,7 +768,7 @@ export default function UsuariosPage() {
               <strong>
                 {confirmDeleteUser.nombres} {confirmDeleteUser.apellidos}
               </strong>
-              ? Si no tiene ventas registradas será eliminada definitivamente; si posee ventas,
+              ? Si no tiene ventas registradas será eliminado definitivamente; si posee ventas,
               pasará a estado <strong>Inactivo</strong> para preservar los reportes históricos.
             </p>
 

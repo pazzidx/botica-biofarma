@@ -65,8 +65,12 @@ class RegistrarVentaIntegrationTest {
     @BeforeEach
     void autenticar() throws Exception {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        RolEntity rol = roles.findByNombre("TRABAJADORA")
-                .orElseGet(() -> roles.saveAndFlush(new RolEntity(null, "TRABAJADORA")));
+        token = autenticarComo("TRABAJADORA");
+    }
+
+    private String autenticarComo(String nombreRol) throws Exception {
+        RolEntity rol = roles.findByNombre(nombreRol)
+                .orElseGet(() -> roles.saveAndFlush(new RolEntity(null, nombreRol)));
         UsuarioEntity usuario = new UsuarioEntity();
         usuario.setCodigoUsuario(codigo("U"));
         usuario.setNombres("Rosa");
@@ -75,13 +79,16 @@ class RegistrarVentaIntegrationTest {
         usuario.setActivo(true);
         usuario.setRol(rol);
         usuario.setFechaCreacion(LocalDateTime.now());
-        idUsuario = usuarios.saveAndFlush(usuario).getIdUsuario();
+        usuarios.saveAndFlush(usuario);
+        if ("TRABAJADORA".equals(nombreRol)) {
+            idUsuario = usuario.getIdUsuario();
+        }
         var respuesta = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"codigoUsuario":"%s","password":"PruebaVentas123*"}
                                 """.formatted(usuario.getCodigoUsuario())))
                 .andExpect(status().isOk()).andReturn();
-        token = new ObjectMapper().readTree(respuesta.getResponse().getContentAsString()).get("token").asText();
+        return new ObjectMapper().readTree(respuesta.getResponse().getContentAsString()).get("token").asText();
     }
 
     @Test
@@ -195,15 +202,97 @@ class RegistrarVentaIntegrationTest {
         assertEquals(0, saldo(lote));
     }
 
+    @Test
+    void registraConstanciaDeRecetaEnVentasConProductosReguladosYMixtos() throws Exception {
+        var regulado = productoConReceta();
+        var libre = producto("1.00", 5, true);
+        var loteRegulado = lote(regulado, 5, 5);
+        lote(libre, 5, 5);
+
+        mvc.perform(get("/api/v1/ventas/disponibilidad")
+                        .header("Authorization", "Bearer " + token)
+                        .param("termino", regulado.getCodigoProducto()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].requiereReceta").value(true));
+
+        String constancia = """
+                ,"codigoReceta":" RX-17 ","observacionReceta":" Original físico retenido "
+                """;
+        registrarConConstancia(constancia, item(regulado, "1"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.codigoReceta").value("RX-17"));
+
+        var respuesta = registrarConConstancia(constancia, item(libre, "1"), item(regulado, "1"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.detalles.length()").value(2))
+                .andReturn();
+        int idVenta = new ObjectMapper().readTree(respuesta.getResponse().getContentAsString())
+                .get("idVenta").asInt();
+        String tokenAdmin = autenticarComo("ADMINISTRADORA");
+
+        mvc.perform(get("/api/v1/ventas/{id}", idVenta)
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.codigoReceta").value("RX-17"))
+                .andExpect(jsonPath("$.observacionReceta").value("Original físico retenido"));
+        assertEquals(3, stock(regulado));
+        assertEquals(3, saldo(loteRegulado));
+    }
+
+    @Test
+    void rechazaConstanciaIncompletaSinPersistirNiDescontarInventario() throws Exception {
+        var libre = producto("1.00", 5, true);
+        var regulado = productoConReceta();
+        var loteLibre = lote(libre, 5, 5);
+        var loteRegulado = lote(regulado, 5, 5);
+        long cabeceras = ventas.count();
+        long detalles = contarDetalles();
+
+        for (String constancia : List.of(
+                "",
+                ",\"codigoReceta\":null,\"observacionReceta\":null",
+                ",\"codigoReceta\":\"\",\"observacionReceta\":\"Original\"",
+                ",\"codigoReceta\":\"RX-17\",\"observacionReceta\":\"\"",
+                ",\"codigoReceta\":\"   \",\"observacionReceta\":\"Original\"",
+                ",\"codigoReceta\":\"RX-17\",\"observacionReceta\":\"   \"")) {
+            registrarConConstancia(constancia, item(libre, "1"), item(regulado, "1"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(
+                            "Complete el código o número de receta y la observación de la constancia."));
+        }
+
+        registrarConConstancia(",\"codigoReceta\":\"" + "R".repeat(51) + "\",\"observacionReceta\":\"Original\"",
+                item(regulado, "1")).andExpect(status().isBadRequest());
+        registrarConConstancia(",\"codigoReceta\":\"RX-17\",\"observacionReceta\":\"" + "O".repeat(256) + "\"",
+                item(regulado, "1")).andExpect(status().isBadRequest());
+
+        assertEquals(cabeceras, ventas.count());
+        assertEquals(detalles, contarDetalles());
+        assertEquals(5, stock(libre));
+        assertEquals(5, stock(regulado));
+        assertEquals(5, saldo(loteLibre));
+        assertEquals(5, saldo(loteRegulado));
+    }
+
+    private ProductoEntity productoConReceta() {
+        var producto = producto("2.00", 5, true);
+        producto.setRequiereReceta(true);
+        return productos.saveAndFlush(producto);
+    }
+
     private Integer confirmarEnParalelo(ProductoEntity producto, CyclicBarrier barrera) throws Exception {
         barrera.await(5, TimeUnit.SECONDS);
         return registrar(item(producto, "2")).andReturn().getResponse().getStatus();
     }
 
     private ResultActions registrar(String... items) throws Exception {
+        return registrarConConstancia("", items);
+    }
+
+    private ResultActions registrarConConstancia(String constancia, String... items) throws Exception {
         return mvc.perform(post("/api/v1/ventas").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"idUsuario\":-1,\"items\":[" + String.join(",", items) + "]}"));
+                .content("{\"idUsuario\":-1,\"items\":[" + String.join(",", items) + "]" + constancia + "}"));
     }
 
     private String item(ProductoEntity producto, String cantidad) {

@@ -11,7 +11,9 @@ import java.util.List;
 
 public record RegistrarVentaRequest(
         @NotEmpty(message = "Agregue al menos un medicamento.")
-        List<@NotNull @Valid Item> items
+        List<@NotNull @Valid Item> items,
+        String codigoReceta,
+        String observacionReceta
 ) {
     public record Item(
             @NotNull @Positive Integer idProducto,

@@ -1,5 +1,6 @@
 package com.biofarma.inventario.infrastructure.persistence.entity;
 
+import com.biofarma.inventario.domain.model.ConstanciaReceta;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.hibernate.annotations.Nationalized;
 
 /**
  * Entidad JPA mapeada a la tabla Ventas de SQL Server.
@@ -43,6 +45,14 @@ public class VentaEntity {
 
     @Column(name = "estado", nullable = false, length = 20)
     private String estado;
+
+    @Nationalized
+    @Column(name = "codigo_receta", length = ConstanciaReceta.MAX_CODIGO)
+    private String codigoReceta;
+
+    @Nationalized
+    @Column(name = "observacion_receta", length = ConstanciaReceta.MAX_OBSERVACION)
+    private String observacionReceta;
 
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<DetalleVentaEntity> detalles = new ArrayList<>();
@@ -101,6 +111,19 @@ public class VentaEntity {
 
     public void setEstado(String estado) {
         this.estado = estado;
+    }
+
+    public String getCodigoReceta() {
+        return codigoReceta;
+    }
+
+    public String getObservacionReceta() {
+        return observacionReceta;
+    }
+
+    public void setConstanciaReceta(String codigoReceta, String observacionReceta) {
+        this.codigoReceta = codigoReceta;
+        this.observacionReceta = observacionReceta;
     }
 
     public List<DetalleVentaEntity> getDetalles() {

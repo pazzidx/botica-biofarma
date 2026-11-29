@@ -35,6 +35,7 @@ public class VentaMapper {
                 .map(this::toDetalleItemResponse)
                 .toList();
 
+        var constancia = venta.getConstanciaReceta();
         return new VentaDetalleResponse(
                 venta.getIdVenta(),
                 venta.getNumeroTicket(),
@@ -44,7 +45,9 @@ public class VentaMapper {
                 venta.getFechaVenta(),
                 venta.getTotal(),
                 venta.getEstado(),
-                detalles
+                detalles,
+                constancia == null ? null : constancia.codigo(),
+                constancia == null ? null : constancia.observacion()
         );
     }
 

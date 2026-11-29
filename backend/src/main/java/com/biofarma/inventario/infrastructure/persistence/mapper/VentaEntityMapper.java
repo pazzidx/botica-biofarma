@@ -1,5 +1,6 @@
 package com.biofarma.inventario.infrastructure.persistence.mapper;
 
+import com.biofarma.inventario.domain.model.ConstanciaReceta;
 import com.biofarma.inventario.domain.model.DetalleVenta;
 import com.biofarma.inventario.domain.model.Venta;
 import com.biofarma.inventario.infrastructure.persistence.entity.DetalleVentaEntity;
@@ -31,7 +32,9 @@ public class VentaEntityMapper {
                 entity.getFechaVenta(),
                 entity.getTotal(),
                 entity.getEstado(),
-                detalles
+                detalles,
+                entity.getCodigoReceta() == null ? null
+                        : new ConstanciaReceta(entity.getCodigoReceta(), entity.getObservacionReceta())
         );
     }
 
@@ -55,6 +58,10 @@ public class VentaEntityMapper {
         entity.setFechaVenta(venta.getFechaVenta());
         entity.setTotal(venta.getTotal());
         entity.setEstado(venta.getEstado());
+        var constancia = venta.getConstanciaReceta();
+        if (constancia != null) {
+            entity.setConstanciaReceta(constancia.codigo(), constancia.observacion());
+        }
 
         for (DetalleVenta detalle : venta.getDetalles()) {
             entity.agregarDetalle(toDetalleEntity(detalle));

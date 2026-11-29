@@ -20,6 +20,7 @@ public class Venta {
     private final BigDecimal total;
     private final String estado;
     private final List<DetalleVenta> detalles;
+    private final ConstanciaReceta constanciaReceta;
 
     public Venta(
             Integer idVenta,
@@ -32,6 +33,21 @@ public class Venta {
             String estado,
             List<DetalleVenta> detalles
     ) {
+        this(idVenta, numeroTicket, idUsuario, codigoUsuario, nombreUsuario, fechaVenta, total, estado, detalles, null);
+    }
+
+    public Venta(
+            Integer idVenta,
+            String numeroTicket,
+            Integer idUsuario,
+            String codigoUsuario,
+            String nombreUsuario,
+            LocalDateTime fechaVenta,
+            BigDecimal total,
+            String estado,
+            List<DetalleVenta> detalles,
+            ConstanciaReceta constanciaReceta
+    ) {
         this.idVenta = idVenta;
         this.numeroTicket = numeroTicket;
         this.idUsuario = idUsuario;
@@ -41,6 +57,7 @@ public class Venta {
         this.total = total;
         this.estado = estado;
         this.detalles = detalles == null ? List.of() : List.copyOf(detalles);
+        this.constanciaReceta = constanciaReceta;
     }
 
     /**
@@ -102,6 +119,10 @@ public class Venta {
 
     public List<DetalleVenta> getDetalles() {
         return detalles;
+    }
+
+    public ConstanciaReceta getConstanciaReceta() {
+        return constanciaReceta;
     }
 
     public int getCantidadItems() {

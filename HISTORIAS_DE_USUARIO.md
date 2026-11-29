@@ -292,7 +292,7 @@ Esta historia permite gestionar el proceso central de venta en el punto de atenc
 ### HU-09. Generación e impresión térmica de tickets internos de venta
 - **Épica:** EP-03 – Ventas y comprobantes
 - **Prioridad:** Alta
-- **Requerimientos asociados:** RF-15, RF-16
+- **Requerimientos asociados:** RF-15, RF-16, RNF-09
 - **Dependencia:** HU-08.
 
 #### Historia de usuario

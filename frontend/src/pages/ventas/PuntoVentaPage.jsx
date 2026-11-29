@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
-import { buscarDisponibilidadVenta, registrarVenta } from '../../api/ventasApi';
+import { buscarDisponibilidadVenta, obtenerTicketVenta, registrarVenta } from '../../api/ventasApi';
+import TicketTermico from '../../components/TicketTermico.jsx';
 import '../inventario/ConsultaStockPage.css';
 import './PuntoVentaPage.css';
 
@@ -13,10 +14,16 @@ export default function PuntoVentaPage() {
   const [termino, setTermino] = useState('');
   const [resultados, setResultados] = useState([]);
   const [carrito, setCarrito] = useState([]);
+  const [codigoReceta, setCodigoReceta] = useState('');
+  const [observacionReceta, setObservacionReceta] = useState('');
+  const requiereReceta = carrito.some(item => item.requiereReceta);
   const [buscando, setBuscando] = useState(false);
   const [errorBusqueda, setErrorBusqueda] = useState('');
   const [errorVenta, setErrorVenta] = useState('');
+  const [errorTicket, setErrorTicket] = useState('');
   const [venta, setVenta] = useState(null);
+  const [ticket, setTicket] = useState(null);
+  const [cargandoTicket, setCargandoTicket] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const envio = useRef(false);
   const buscador = useRef(null);
@@ -73,6 +80,14 @@ export default function PuntoVentaPage() {
     };
   }, [termino]);
 
+  function actualizarCarrito(items) {
+    setCarrito(items);
+    if (!items.some(item => item.requiereReceta)) {
+      setCodigoReceta('');
+      setObservacionReceta('');
+    }
+  }
+
   function agregar(medicamentos) {
     const actualizado = new Map(carrito.map(item => [item.idProducto, item]));
     for (const medicamento of medicamentos) {
@@ -84,9 +99,11 @@ export default function PuntoVentaPage() {
       }
       actualizado.set(medicamento.idProducto, { ...medicamento, cantidad });
     }
-    setCarrito([...actualizado.values()]);
+    actualizarCarrito([...actualizado.values()]);
     setErrorVenta('');
     setVenta(null);
+    setTicket(null);
+    setErrorTicket('');
     buscador.current?.focus();
     buscador.current?.select();
   }
@@ -110,19 +127,31 @@ export default function PuntoVentaPage() {
     event.preventDefault();
     if (envio.current || !carrito.length || carrito.some(validar)) return;
 
+    const constancia = requiereReceta ? {
+      codigoReceta: codigoReceta.trim(),
+      observacionReceta: observacionReceta.trim(),
+    } : undefined;
+    if (constancia && (!constancia.codigoReceta || !constancia.observacionReceta)) {
+      setErrorVenta('Complete el código o número de receta y la observación de la constancia.');
+      return;
+    }
+
     envio.current = true;
     setEnviando(true);
     setErrorVenta('');
+    setErrorTicket('');
     setVenta(null);
+    setTicket(null);
     try {
       const registrada = await registrarVenta(carrito.map(({ idProducto, cantidad }) => ({
         idProducto, cantidad: Number(cantidad),
-      })));
+      })), constancia);
       setVenta(registrada);
-      setCarrito([]);
+      actualizarCarrito([]);
       setResultados([]);
       setTermino('');
       setBuscando(false);
+      await cargarTicket(registrada.idVenta);
     } catch (error) {
       const detalle = Object.entries(error.fieldErrors || {})
         .find(([campo]) => campo.endsWith('.cantidad'))?.[1];
@@ -133,6 +162,18 @@ export default function PuntoVentaPage() {
     } finally {
       envio.current = false;
       setEnviando(false);
+    }
+  }
+
+  async function cargarTicket(idVenta) {
+    setCargandoTicket(true);
+    setErrorTicket('');
+    try {
+      setTicket(await obtenerTicketVenta(idVenta));
+    } catch (error) {
+      setErrorTicket(error.message || 'La venta se registró, pero no se pudo consultar su ticket.');
+    } finally {
+      setCargandoTicket(false);
     }
   }
 
@@ -149,6 +190,16 @@ export default function PuntoVentaPage() {
       {venta && <p className="consulta-status-box" role="status">
         Venta {venta.numeroTicket} registrada por {dinero(precioEnCentimos(venta.total))}.
       </p>}
+      {cargandoTicket && <p role="status">Generando ticket de la venta confirmada…</p>}
+      {errorTicket && <div className="consulta-alert-error" role="alert">
+        <span>{errorTicket}</span>
+        {venta?.idVenta && (
+          <button type="button" disabled={cargandoTicket} onClick={() => cargarTicket(venta.idVenta)}>
+            Reintentar consulta del ticket
+          </button>
+        )}
+      </div>}
+      {ticket && <TicketTermico ticket={ticket} />}
       <div className="pos-grid">
         <section className="consulta-search-card" aria-labelledby="pos-busqueda">
           <label id="pos-busqueda" htmlFor="pos-termino">Buscar medicamento (F2)</label>
@@ -209,6 +260,7 @@ export default function PuntoVentaPage() {
                   <div>
                     <strong>{item.nombreComercial}</strong>
                     <small>{dinero(precioEnCentimos(item.precioVenta))} por unidad</small>
+                    {item.requiereReceta && <small className="consulta-validation-msg">Requiere receta retenida</small>}
                     {error && <small className="consulta-validation-msg" id={`pos-error-${item.idProducto}`}>{error}</small>}
                   </div>
                   <input type="number" min="1" step="1" max={item.stockActual} disabled={enviando}
@@ -220,13 +272,24 @@ export default function PuntoVentaPage() {
                   <button type="button" className="pos-quitar" disabled={enviando}
                     aria-label={`Quitar ${item.nombreComercial}`}
                     onClick={() => {
-                      setCarrito(carrito.filter(producto => producto.idProducto !== item.idProducto));
+                      actualizarCarrito(carrito.filter(producto => producto.idProducto !== item.idProducto));
                       setErrorVenta('');
                     }}>Quitar</button>
                 </li>
               );
             })}
           </ul>
+          {requiereReceta && (
+            <fieldset className="pos-constancia" disabled={enviando}>
+              <legend>Constancia de receta retenida</legend>
+              <label htmlFor="pos-codigo-receta">Código o número de receta</label>
+              <input id="pos-codigo-receta" maxLength={50} required value={codigoReceta}
+                onChange={event => setCodigoReceta(event.target.value)} />
+              <label htmlFor="pos-observacion-receta">Observación del documento físico retenido</label>
+              <textarea id="pos-observacion-receta" maxLength={255} rows={2} required value={observacionReceta}
+                onChange={event => setObservacionReceta(event.target.value)} />
+            </fieldset>
+          )}
           {errorVenta && <p className="consulta-alert-error" role="alert">{errorVenta}</p>}
           <div className="pos-total" aria-live="polite">Total <strong>{dinero(total)}</strong></div>
           <button className="consulta-submit-btn" type="submit" disabled={enviando || !carrito.length || carrito.some(validar)}>

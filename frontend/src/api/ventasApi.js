@@ -8,8 +8,8 @@ export async function buscarDisponibilidadVenta(termino, signal) {
   return data;
 }
 
-export async function registrarVenta(items) {
-  const { data } = await httpClient.post('/api/v1/ventas', { items });
+export async function registrarVenta(items, constancia) {
+  const { data } = await httpClient.post('/api/v1/ventas', { items, ...constancia });
   return data;
 }
 
@@ -30,5 +30,13 @@ export async function listarHistorialVentas(idUsuario = null) {
  */
 export async function obtenerDetalleVenta(idVenta) {
   const response = await httpClient.get(`/api/v1/ventas/${idVenta}`);
+  return response.data;
+}
+
+/**
+ * Consulta el ticket persistido de una venta; esta operación no registra ni modifica ventas.
+ */
+export async function obtenerTicketVenta(idVenta) {
+  const response = await httpClient.get(`/api/v1/ventas/${idVenta}/ticket`);
   return response.data;
 }

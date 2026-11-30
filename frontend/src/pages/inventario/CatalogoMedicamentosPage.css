@@ -60,6 +60,10 @@
   align-items: start;
 }
 
+.catalogo-grid--solo-tabla {
+  grid-template-columns: 1fr;
+}
+
 @media (max-width: 980px) {
   .catalogo-grid {
     grid-template-columns: 1fr;
@@ -356,4 +360,98 @@
   text-align: center;
   padding: 32px 16px;
   color: var(--bf-muted);
+}
+
+.catalogo-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.48);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.catalogo-modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bf-surface);
+  border-radius: 16px;
+  border: 1px solid var(--bf-border);
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.22);
+  padding: 22px 24px;
+}
+
+.catalogo-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.catalogo-modal-header h3 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  color: var(--bf-text);
+}
+
+.catalogo-modal-header p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--bf-text-muted);
+}
+
+.catalogo-modal-close {
+  background: transparent;
+  border: 1px solid var(--bf-border);
+  border-radius: 8px;
+  padding: 6px;
+  color: var(--bf-text-muted);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.catalogo-modal-close:hover:not(:disabled) {
+  background: var(--bf-surface-muted);
+  color: var(--bf-text);
+}
+
+.catalogo-confirm-copy {
+  margin: 0 0 20px;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--bf-text);
+}
+
+.catalogo-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--bf-danger);
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--bf-danger-hover, #b91c1c);
+}
+
+.btn-danger:disabled,
+.btn-secondary:disabled,
+.catalogo-modal-close:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

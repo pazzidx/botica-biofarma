@@ -100,13 +100,26 @@
 
 .ingresos-grid {
   display: grid;
-  grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: 22px;
   align-items: start;
 }
 
+.ingresos-horizontal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
 @media (max-width: 1080px) {
-  .ingresos-grid {
+  .ingresos-horizontal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .ingresos-horizontal-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -190,6 +203,13 @@
   box-shadow: 0 0 0 3px var(--bf-primary-soft);
 }
 
+.ingresos-form-group input:disabled,
+.ingresos-form-group select:disabled,
+.ingresos-form-group textarea:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
 .ingresos-form-group textarea {
   resize: vertical;
 }
@@ -206,13 +226,14 @@
 
 .ingresos-form-actions {
   display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 4px;
 }
 
 .ingresos-btn-primary {
-  flex: 1;
-  padding: 11px 16px;
+  padding: 11px 22px;
   border: none;
   border-radius: 10px;
   background: var(--bf-primary);
@@ -326,4 +347,190 @@
   text-align: center;
   padding: 32px 16px;
   color: var(--bf-muted);
+}
+
+.ingresos-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ingresos-inline-create-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bf-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ingresos-inline-create-btn:hover {
+  background: var(--bf-primary-soft);
+}
+
+.ingresos-combo {
+  position: relative;
+}
+
+.ingresos-combo-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ingresos-combo-control input {
+  padding-right: 64px;
+}
+
+.ingresos-combo-icon-btn {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bf-text-muted);
+  cursor: pointer;
+}
+
+.ingresos-combo-icon-btn:nth-of-type(1):has(+ .ingresos-combo-icon-btn) {
+  right: 34px;
+}
+
+.ingresos-combo-icon-btn:hover {
+  background: var(--bf-surface-subtle);
+  color: var(--bf-text);
+}
+
+.ingresos-combo-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: var(--bf-surface);
+  border: 1px solid var(--bf-border-strong);
+  border-radius: 12px;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+}
+
+.ingresos-combo-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  max-height: 230px;
+  overflow-y: auto;
+}
+
+.ingresos-combo-option {
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ingresos-combo-option:hover {
+  background: var(--bf-surface-muted);
+}
+
+.ingresos-combo-option.is-selected {
+  background: var(--bf-primary-soft);
+}
+
+.ingresos-combo-option-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--bf-text);
+}
+
+.ingresos-combo-option-title code {
+  font-family: var(--bf-mono);
+  font-size: 0.82rem;
+  color: var(--bf-primary);
+}
+
+.ingresos-combo-option-meta {
+  font-size: 0.79rem;
+  color: var(--bf-text-muted);
+}
+
+.ingresos-combo-empty {
+  padding: 12px 14px;
+  font-size: 0.86rem;
+  color: var(--bf-text-muted);
+}
+
+.ingresos-combo-create-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border: none;
+  border-top: 1px solid var(--bf-border);
+  background: var(--bf-surface-muted);
+  color: var(--bf-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ingresos-combo-create-option:hover {
+  background: var(--bf-primary-soft);
+}
+
+.ingresos-nuevo-med-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--bf-primary-border);
+  border-radius: 12px;
+  background: var(--bf-surface-muted);
+}
+
+.ingresos-nuevo-med-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.9rem;
+  color: var(--bf-primary);
+}
+
+.ingresos-checkbox-cell {
+  justify-content: center;
+  align-self: end;
+  min-height: 42px;
+}
+
+.ingresos-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--bf-text);
+  cursor: pointer;
+}
+
+.ingresos-checkbox-row input {
+  width: auto;
+  margin: 0;
 }

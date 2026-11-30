@@ -244,6 +244,38 @@
   flex-shrink: 0;
 }
 
+.sidebar-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-alert-badge {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bf-danger);
+  color: #ffffff;
+  border: 2px solid var(--bf-surface-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+
+.sidebar-item.is-active .sidebar-alert-badge {
+  border-color: var(--bf-surface);
+}
+
 .sidebar-item:hover {
   background: var(--bf-surface-subtle);
   color: var(--bf-primary);

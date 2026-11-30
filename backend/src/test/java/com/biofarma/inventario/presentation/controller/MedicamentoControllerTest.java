@@ -78,16 +78,23 @@ class MedicamentoControllerTest {
 
     @Test
     @WithMockUser(roles = "TRABAJADORA")
-    void deberiaDenegarAccesoATrabajadoraEnOperacionesDeCatalogo() throws Exception {
+    void deberiaPermitirRegistrarYDenegarEdicionODesactivacionATrabajadora() throws Exception {
         RegistrarMedicamentoRequest request = new RegistrarMedicamentoRequest(
                 "MED-001", "Paracetamol", "Paracetamol", "Tabletas",
                 "Genfar", new BigDecimal("5.00"), 10, false
         );
+        MedicamentoResponse response = new MedicamentoResponse(
+                1, "MED-001", "Paracetamol", "Paracetamol", "Tabletas",
+                "Genfar", new BigDecimal("5.00"), 10, false, true, LocalDateTime.now()
+        );
+        when(registrarMedicamentoUseCase.ejecutar(any(RegistrarMedicamentoRequest.class)))
+                .thenReturn(response);
 
         mockMvc.perform(post("/api/v1/medicamentos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.codigoProducto").value("MED-001"));
 
         ActualizarMedicamentoRequest updateRequest = new ActualizarMedicamentoRequest(
                 "Paracetamol", "Paracetamol", "Tabletas",

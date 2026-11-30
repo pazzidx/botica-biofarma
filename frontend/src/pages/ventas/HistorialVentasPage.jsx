@@ -389,7 +389,7 @@ export default function HistorialVentasPage() {
                     </div>
                   </div>
 
-                  {esAdministradora && detalleSeleccionado.codigoReceta && (
+                  {detalleSeleccionado.codigoReceta && (
                     <section aria-labelledby="ventas-constancia">
                       <h3 id="ventas-constancia">Constancia de receta retenida</h3>
                       <div className="ventas-meta-grid">

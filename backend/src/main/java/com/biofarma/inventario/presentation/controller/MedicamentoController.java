@@ -74,7 +74,7 @@ public class MedicamentoController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMINISTRADORA')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADORA', 'TRABAJADORA')")
     public ResponseEntity<MedicamentoResponse> registrar(
             @Valid @RequestBody RegistrarMedicamentoRequest request
     ) {

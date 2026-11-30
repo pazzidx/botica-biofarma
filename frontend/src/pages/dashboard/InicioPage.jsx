@@ -164,19 +164,22 @@ export default function InicioPage() {
               <Link to="/ventas/nueva" className="card-action-btn">Nueva venta</Link>
             </div>
 
-            <div className="action-card is-upcoming">
+            <div className="action-card is-active-module">
               <div className="card-header">
-                <div className="card-icon">
+                <div className="card-icon is-primary">
                   <Receipt size={24} />
                 </div>
-                <span className="badge-upcoming">Sprint 3</span>
+                <span className="badge-ready">Módulo Habilitado</span>
               </div>
               <h2 className="card-title">Recetas Médicas Retenidas</h2>
               <p className="card-desc">
-                Constancia de retención de recetas para medicamentos bajo prescripción
-                médica vinculadas a la venta.
+                Constancia obligatoria de código y observación física al vender medicamentos bajo
+                prescripción médica.
               </p>
-              <span className="card-note">En desarrollo para próximo Sprint</span>
+              <Link to="/ventas/nueva" className="card-action-btn">
+                <span>Registrar venta con receta</span>
+                <ArrowRight size={16} />
+              </Link>
             </div>
           </>
         )}

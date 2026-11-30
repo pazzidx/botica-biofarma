@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle,
   BarChart3,
+  Bell,
+  BellRing,
   Home,
   LogOut,
   Menu,
@@ -16,6 +17,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { obtenerAlertasInventario } from '../../api/inventarioApi';
 import { useAuth } from '../../context/useAuth';
 import { formatearRol } from '../../utils/roleUtils';
 import logoBiofarma from '../../assets/logo-biofarma.png';
@@ -24,7 +26,25 @@ import './AppLayout.css';
 export default function AppLayout() {
   const { usuario, rol, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [totalAlertas, setTotalAlertas] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    obtenerAlertasInventario()
+      .then((data) => {
+        if (active) {
+          setTotalAlertas(Number(data?.totalAlertas) || 0);
+        }
+      })
+      .catch(() => {
+        // Silencioso para no bloquear la navegación si falla el conteo preventivo.
+      });
+    return () => {
+      active = false;
+    };
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     await logout();
@@ -158,9 +178,24 @@ export default function AppLayout() {
             <NavLink
               to="/alertas"
               onClick={cerrarMenu}
+              title={
+                totalAlertas > 0
+                  ? `Alertas (${totalAlertas} activas por stock o vencimiento)`
+                  : 'Alertas'
+              }
               className={({ isActive }) => `sidebar-item ${isActive ? 'is-active' : ''}`}
             >
-              <AlertTriangle size={21} />
+              <span className="sidebar-icon-wrap">
+                {totalAlertas > 0 ? <BellRing size={21} /> : <Bell size={21} />}
+                {totalAlertas > 0 && (
+                  <span
+                    className="sidebar-alert-badge"
+                    aria-label={`${totalAlertas} alertas activas`}
+                  >
+                    {totalAlertas > 99 ? '99+' : totalAlertas}
+                  </span>
+                )}
+              </span>
               <span>Alertas</span>
             </NavLink>
 

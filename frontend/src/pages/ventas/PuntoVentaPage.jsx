@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ShoppingCart } from 'lucide-react';
+import { FileWarning, ShoppingCart } from 'lucide-react';
 import { buscarDisponibilidadVenta, obtenerTicketVenta, registrarVenta } from '../../api/ventasApi';
 import TicketTermico from '../../components/TicketTermico.jsx';
 import '../inventario/ConsultaStockPage.css';
@@ -239,6 +239,11 @@ export default function PuntoVentaPage() {
                 <div>
                   <strong>{medicamento.nombreComercial}</strong>
                   <small>{medicamento.codigoProducto} · {medicamento.presentacion} · Stock {medicamento.stockActual}</small>
+                  {medicamento.requiereReceta && (
+                    <span className="receta-tag">
+                      <FileWarning size={12} aria-hidden="true" /> Receta retenida
+                    </span>
+                  )}
                 </div>
                 <button className="consulta-submit-btn" type="button" disabled={enviando || medicamento.stockActual <= 0}
                   aria-label={`Agregar ${medicamento.nombreComercial}`}

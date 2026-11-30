@@ -5,91 +5,35 @@ import {
   CheckCircle2,
   Edit3,
   FileWarning,
-  PackagePlus,
   Pill,
   RefreshCw,
   Search,
+  X,
 } from 'lucide-react';
 import {
   actualizarMedicamento,
   desactivarMedicamento,
   listarMedicamentos,
-  registrarMedicamento,
 } from '../../api/medicamentosApi';
+import {
+  construirPayloadMedicamento,
+  INITIAL_MEDICAMENTO_FORM,
+  validarMedicamentoForm,
+} from './medicamentoFormUtils';
 import './CatalogoMedicamentosPage.css';
-
-const INITIAL_FORM = {
-  codigoProducto: '',
-  nombreComercial: '',
-  principioActivo: '',
-  presentacion: '',
-  laboratorio: '',
-  precioVenta: '',
-  stockMinimo: '5',
-  requiereReceta: false,
-};
-
-const CODIGO_REGEX = /^[A-Za-z0-9._-]+$/;
-
-function validarFormulario(form, isEditing) {
-  const errors = {};
-
-  if (!isEditing) {
-    const codigo = form.codigoProducto.trim();
-    if (!codigo) {
-      errors.codigoProducto = 'El código del medicamento es obligatorio.';
-    } else if (codigo.length < 2 || codigo.length > 30) {
-      errors.codigoProducto = 'Debe tener entre 2 y 30 caracteres.';
-    } else if (!CODIGO_REGEX.test(codigo)) {
-      errors.codigoProducto = 'Solo letras, números, punto, guion y guion bajo.';
-    }
-  }
-
-  if (!form.nombreComercial.trim()) {
-    errors.nombreComercial = 'El nombre comercial es obligatorio.';
-  } else if (form.nombreComercial.trim().length > 150) {
-    errors.nombreComercial = 'Máximo 150 caracteres.';
-  }
-
-  if (!form.principioActivo.trim()) {
-    errors.principioActivo = 'El principio activo es obligatorio.';
-  } else if (form.principioActivo.trim().length > 150) {
-    errors.principioActivo = 'Máximo 150 caracteres.';
-  }
-
-  if (!form.presentacion.trim()) {
-    errors.presentacion = 'La presentación es obligatoria.';
-  } else if (form.presentacion.trim().length > 80) {
-    errors.presentacion = 'Máximo 80 caracteres.';
-  }
-
-  if (form.laboratorio.trim().length > 100) {
-    errors.laboratorio = 'Máximo 100 caracteres.';
-  }
-
-  const precio = Number(form.precioVenta);
-  if (form.precioVenta === '' || Number.isNaN(precio) || precio <= 0) {
-    errors.precioVenta = 'El precio unitario debe ser mayor a 0.';
-  }
-
-  const stockMin = Number(form.stockMinimo);
-  if (form.stockMinimo === '' || !Number.isInteger(stockMin) || stockMin < 0) {
-    errors.stockMinimo = 'El stock mínimo debe ser un entero mayor o igual a 0.';
-  }
-
-  return errors;
-}
 
 export default function CatalogoMedicamentosPage() {
   const [medicamentos, setMedicamentos] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState(INITIAL_FORM);
+  const [form, setForm] = useState(INITIAL_MEDICAMENTO_FORM);
   const [fieldErrors, setFieldErrors] = useState({});
   const [feedback, setFeedback] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [soloActivos, setSoloActivos] = useState(false);
+  const [confirmDesactivarMed, setConfirmDesactivarMed] = useState(null);
+  const [desactivando, setDesactivando] = useState(false);
 
   const cargarCatalogo = useCallback(async () => {
     setLoadingList(true);
@@ -142,7 +86,7 @@ export default function CatalogoMedicamentosPage() {
 
   const resetForm = () => {
     setEditingId(null);
-    setForm(INITIAL_FORM);
+    setForm(INITIAL_MEDICAMENTO_FORM);
     setFieldErrors({});
   };
 
@@ -162,31 +106,35 @@ export default function CatalogoMedicamentosPage() {
     setFeedback(null);
   };
 
-  const handleDesactivar = async (med) => {
-    if (!window.confirm(`¿Desea desactivar el medicamento "${med.nombreComercial}" (${med.codigoProducto})?`)) {
-      return;
-    }
+  const confirmarDesactivacion = async () => {
+    if (!confirmDesactivarMed || desactivando) return;
+    const med = confirmDesactivarMed;
+    setDesactivando(true);
     setFeedback(null);
     try {
       const actualizado = await desactivarMedicamento(med.idProducto);
       setMedicamentos((prev) =>
         prev.map((item) => (item.idProducto === actualizado.idProducto ? actualizado : item))
       );
+      setConfirmDesactivarMed(null);
       setFeedback({
         type: 'success',
         text: `El medicamento "${actualizado.nombreComercial}" fue desactivado correctamente.`,
       });
     } catch (error) {
+      setConfirmDesactivarMed(null);
       setFeedback({ type: 'error', text: error.message });
+    } finally {
+      setDesactivando(false);
     }
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (editingId === null) return;
     setFeedback(null);
 
-    const isEditing = editingId !== null;
-    const errors = validarFormulario(form, isEditing);
+    const errors = validarMedicamentoForm(form, true);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
@@ -194,36 +142,15 @@ export default function CatalogoMedicamentosPage() {
 
     setSubmitting(true);
     try {
-      const basePayload = {
-        nombreComercial: form.nombreComercial.trim(),
-        principioActivo: form.principioActivo.trim(),
-        presentacion: form.presentacion.trim(),
-        laboratorio: form.laboratorio.trim() || null,
-        precioVenta: Number(form.precioVenta),
-        stockMinimo: Number(form.stockMinimo),
-        requiereReceta: Boolean(form.requiereReceta),
-      };
-
-      if (isEditing) {
-        const actualizado = await actualizarMedicamento(editingId, basePayload);
-        setMedicamentos((prev) =>
-          prev.map((item) => (item.idProducto === actualizado.idProducto ? actualizado : item))
-        );
-        setFeedback({
-          type: 'success',
-          text: `Medicamento "${actualizado.nombreComercial}" actualizado correctamente.`,
-        });
-      } else {
-        const creado = await registrarMedicamento({
-          ...basePayload,
-          codigoProducto: form.codigoProducto.trim(),
-        });
-        setMedicamentos((prev) => [creado, ...prev]);
-        setFeedback({
-          type: 'success',
-          text: `Medicamento "${creado.nombreComercial}" registrado en el catálogo.`,
-        });
-      }
+      const payload = construirPayloadMedicamento(form, { includeCodigo: false });
+      const actualizado = await actualizarMedicamento(editingId, payload);
+      setMedicamentos((prev) =>
+        prev.map((item) => (item.idProducto === actualizado.idProducto ? actualizado : item))
+      );
+      setFeedback({
+        type: 'success',
+        text: `Medicamento "${actualizado.nombreComercial}" actualizado correctamente.`,
+      });
       resetForm();
     } catch (error) {
       setFieldErrors(error.fieldErrors || {});
@@ -266,149 +193,145 @@ export default function CatalogoMedicamentosPage() {
         </div>
       )}
 
-      <div className="catalogo-grid">
-        <section className="panel-card">
-          <div className="panel-header">
-            <PackagePlus size={20} />
-            <h2>{editingId ? 'Editar Medicamento' : 'Nuevo Medicamento'}</h2>
-          </div>
-
-          <form onSubmit={handleSubmit} noValidate className="catalogo-form">
-            <div className="form-group">
-              <label htmlFor="codigoProducto">Código único *</label>
-              <input
-                id="codigoProducto"
-                name="codigoProducto"
-                value={form.codigoProducto}
-                onChange={handleChange}
-                disabled={editingId !== null}
-                placeholder="Ej. MED-001"
-              />
-              {fieldErrors.codigoProducto && (
-                <span className="field-error">{fieldErrors.codigoProducto}</span>
-              )}
+      <div className={`catalogo-grid${editingId !== null ? '' : ' catalogo-grid--solo-tabla'}`}>
+        {editingId !== null && (
+          <section className="panel-card">
+            <div className="panel-header">
+              <Edit3 size={20} />
+              <h2>Editar Medicamento</h2>
             </div>
 
-            <div className="form-group">
-              <label htmlFor="nombreComercial">Nombre comercial *</label>
-              <input
-                id="nombreComercial"
-                name="nombreComercial"
-                value={form.nombreComercial}
-                onChange={handleChange}
-                placeholder="Ej. Paracetamol 500mg"
-              />
-              {fieldErrors.nombreComercial && (
-                <span className="field-error">{fieldErrors.nombreComercial}</span>
-              )}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="principioActivo">Principio activo / genérico *</label>
-              <input
-                id="principioActivo"
-                name="principioActivo"
-                value={form.principioActivo}
-                onChange={handleChange}
-                placeholder="Ej. Paracetamol"
-              />
-              {fieldErrors.principioActivo && (
-                <span className="field-error">{fieldErrors.principioActivo}</span>
-              )}
-            </div>
-
-            <div className="form-row">
+            <form onSubmit={handleSubmit} noValidate className="catalogo-form">
               <div className="form-group">
-                <label htmlFor="presentacion">Presentación *</label>
+                <label htmlFor="codigoProducto">Código único *</label>
                 <input
-                  id="presentacion"
-                  name="presentacion"
-                  value={form.presentacion}
+                  id="codigoProducto"
+                  name="codigoProducto"
+                  value={form.codigoProducto}
                   onChange={handleChange}
-                  placeholder="Ej. Caja x 100 tab."
+                  disabled
+                  placeholder="Ej. MED-001"
                 />
-                {fieldErrors.presentacion && (
-                  <span className="field-error">{fieldErrors.presentacion}</span>
+                {fieldErrors.codigoProducto && (
+                  <span className="field-error">{fieldErrors.codigoProducto}</span>
                 )}
               </div>
 
               <div className="form-group">
-                <label htmlFor="laboratorio">Laboratorio</label>
+                <label htmlFor="nombreComercial">Nombre comercial *</label>
                 <input
-                  id="laboratorio"
-                  name="laboratorio"
-                  value={form.laboratorio}
+                  id="nombreComercial"
+                  name="nombreComercial"
+                  value={form.nombreComercial}
                   onChange={handleChange}
-                  placeholder="Ej. Genfar"
+                  placeholder="Ej. Paracetamol 500mg"
                 />
-                {fieldErrors.laboratorio && (
-                  <span className="field-error">{fieldErrors.laboratorio}</span>
-                )}
-              </div>
-            </div>
-
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="precioVenta">Precio unitario (S/) *</label>
-                <input
-                  id="precioVenta"
-                  name="precioVenta"
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={form.precioVenta}
-                  onChange={handleChange}
-                  placeholder="0.00"
-                />
-                {fieldErrors.precioVenta && (
-                  <span className="field-error">{fieldErrors.precioVenta}</span>
+                {fieldErrors.nombreComercial && (
+                  <span className="field-error">{fieldErrors.nombreComercial}</span>
                 )}
               </div>
 
               <div className="form-group">
-                <label htmlFor="stockMinimo">Stock mínimo *</label>
+                <label htmlFor="principioActivo">Principio activo / genérico *</label>
                 <input
-                  id="stockMinimo"
-                  name="stockMinimo"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={form.stockMinimo}
+                  id="principioActivo"
+                  name="principioActivo"
+                  value={form.principioActivo}
                   onChange={handleChange}
+                  placeholder="Ej. Paracetamol"
                 />
-                {fieldErrors.stockMinimo && (
-                  <span className="field-error">{fieldErrors.stockMinimo}</span>
+                {fieldErrors.principioActivo && (
+                  <span className="field-error">{fieldErrors.principioActivo}</span>
                 )}
               </div>
-            </div>
 
-            <label className="checkbox-row" htmlFor="requiereReceta">
-              <input
-                id="requiereReceta"
-                name="requiereReceta"
-                type="checkbox"
-                checked={form.requiereReceta}
-                onChange={handleChange}
-              />
-              <span>Requiere receta médica retenida</span>
-            </label>
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="presentacion">Presentación *</label>
+                  <input
+                    id="presentacion"
+                    name="presentacion"
+                    value={form.presentacion}
+                    onChange={handleChange}
+                    placeholder="Ej. Caja x 100 tab."
+                  />
+                  {fieldErrors.presentacion && (
+                    <span className="field-error">{fieldErrors.presentacion}</span>
+                  )}
+                </div>
 
-            <div className="form-actions">
-              <button type="submit" className="btn-primary" disabled={submitting}>
-                {submitting
-                  ? 'Guardando...'
-                  : editingId
-                    ? 'Guardar Cambios'
-                    : 'Registrar Medicamento'}
-              </button>
-              {editingId && (
+                <div className="form-group">
+                  <label htmlFor="laboratorio">Laboratorio</label>
+                  <input
+                    id="laboratorio"
+                    name="laboratorio"
+                    value={form.laboratorio}
+                    onChange={handleChange}
+                    placeholder="Ej. Genfar"
+                  />
+                  {fieldErrors.laboratorio && (
+                    <span className="field-error">{fieldErrors.laboratorio}</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="precioVenta">Precio unitario (S/) *</label>
+                  <input
+                    id="precioVenta"
+                    name="precioVenta"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={form.precioVenta}
+                    onChange={handleChange}
+                    placeholder="0.00"
+                  />
+                  {fieldErrors.precioVenta && (
+                    <span className="field-error">{fieldErrors.precioVenta}</span>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="stockMinimo">Stock mínimo *</label>
+                  <input
+                    id="stockMinimo"
+                    name="stockMinimo"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={form.stockMinimo}
+                    onChange={handleChange}
+                  />
+                  {fieldErrors.stockMinimo && (
+                    <span className="field-error">{fieldErrors.stockMinimo}</span>
+                  )}
+                </div>
+              </div>
+
+              <label className="checkbox-row" htmlFor="requiereReceta">
+                <input
+                  id="requiereReceta"
+                  name="requiereReceta"
+                  type="checkbox"
+                  checked={form.requiereReceta}
+                  onChange={handleChange}
+                />
+                <span>Requiere receta médica retenida</span>
+              </label>
+
+              <div className="form-actions">
+                <button type="submit" className="btn-primary" disabled={submitting}>
+                  {submitting ? 'Guardando...' : 'Actualizar Medicamento'}
+                </button>
                 <button type="button" className="btn-secondary" onClick={resetForm}>
                   Cancelar
                 </button>
-              )}
-            </div>
-          </form>
-        </section>
+              </div>
+            </form>
+          </section>
+        )}
 
         <section className="panel-card">
           <div className="list-toolbar">
@@ -499,7 +422,7 @@ export default function CatalogoMedicamentosPage() {
                             <button
                               type="button"
                               className="btn-action btn-action--danger"
-                              onClick={() => handleDesactivar(med)}
+                              onClick={() => setConfirmDesactivarMed(med)}
                               title="Desactivar medicamento"
                             >
                               <Ban size={15} />
@@ -515,6 +438,66 @@ export default function CatalogoMedicamentosPage() {
           )}
         </section>
       </div>
+
+      {confirmDesactivarMed && (
+        <div
+          className="catalogo-modal-backdrop"
+          role="presentation"
+          onClick={() => !desactivando && setConfirmDesactivarMed(null)}
+        >
+          <div
+            className="catalogo-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-desactivar-med-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="catalogo-modal-header">
+              <div>
+                <h3 id="modal-desactivar-med-title">Confirmar desactivación</h3>
+                <p>
+                  Código: <code>{confirmDesactivarMed.codigoProducto}</code>
+                </p>
+              </div>
+              <button
+                type="button"
+                className="catalogo-modal-close"
+                onClick={() => !desactivando && setConfirmDesactivarMed(null)}
+                disabled={desactivando}
+                aria-label="Cerrar confirmación"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="catalogo-confirm-copy">
+              ¿Desea desactivar el medicamento{' '}
+              <strong>{confirmDesactivarMed.nombreComercial}</strong>? Dejará de mostrarse para
+              nuevas ventas e ingresos, manteniendo su historial registrado.
+            </p>
+
+            <div className="catalogo-modal-actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setConfirmDesactivarMed(null)}
+                disabled={desactivando}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={confirmarDesactivacion}
+                disabled={desactivando}
+              >
+                <Ban size={16} aria-hidden="true" />
+                {desactivando ? 'Desactivando...' : 'Sí, desactivar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

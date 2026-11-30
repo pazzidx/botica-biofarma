@@ -7,6 +7,7 @@ import com.biofarma.inventario.infrastructure.persistence.entity.UsuarioEntity;
 import com.biofarma.inventario.infrastructure.persistence.entity.VentaEntity;
 import com.biofarma.inventario.infrastructure.persistence.mapper.VentaEntityMapper;
 import jakarta.persistence.EntityManager;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
@@ -42,6 +43,14 @@ public class VentaRepositoryAdapter implements VentaRepository {
     @Override
     public List<Venta> listarPorUsuarioOrdenadasPorFechaDesc(Integer idUsuario) {
         return springDataVentaRepository.findByUsuarioIdWithDetallesOrderByFechaVentaDesc(idUsuario)
+                .stream()
+                .map(ventaEntityMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Venta> listarPorRangoFecha(LocalDateTime inicioInclusivo, LocalDateTime finExclusivo) {
+        return springDataVentaRepository.findByFechaVentaRangoWithUsuarioAndDetalles(inicioInclusivo, finExclusivo)
                 .stream()
                 .map(ventaEntityMapper::toDomain)
                 .toList();

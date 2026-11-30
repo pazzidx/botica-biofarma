@@ -1,6 +1,7 @@
 package com.biofarma.inventario.domain.repository;
 
 import com.biofarma.inventario.domain.model.Venta;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,6 +13,8 @@ public interface VentaRepository {
     List<Venta> listarTodasOrdenadasPorFechaDesc();
 
     List<Venta> listarPorUsuarioOrdenadasPorFechaDesc(Integer idUsuario);
+
+    List<Venta> listarPorRangoFecha(LocalDateTime inicioInclusivo, LocalDateTime finExclusivo);
 
     Optional<Venta> buscarPorIdConDetalle(Integer idVenta);
 

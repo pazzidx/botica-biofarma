@@ -1,6 +1,7 @@
 package com.biofarma.inventario.infrastructure.persistence.repository;
 
 import com.biofarma.inventario.infrastructure.persistence.entity.VentaEntity;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -39,4 +40,18 @@ public interface SpringDataVentaRepository extends JpaRepository<VentaEntity, In
             WHERE v.idVenta = :idVenta
             """)
     Optional<VentaEntity> findByIdWithUsuarioAndDetalles(@Param("idVenta") Integer idVenta);
+
+    @Query("""
+            SELECT DISTINCT v
+            FROM VentaEntity v
+            JOIN FETCH v.usuario
+            LEFT JOIN FETCH v.detalles
+            WHERE v.fechaVenta >= :inicio
+              AND v.fechaVenta < :finExclusivo
+            ORDER BY v.fechaVenta DESC, v.idVenta DESC
+            """)
+    List<VentaEntity> findByFechaVentaRangoWithUsuarioAndDetalles(
+            @Param("inicio") LocalDateTime inicio,
+            @Param("finExclusivo") LocalDateTime finExclusivo
+    );
 }

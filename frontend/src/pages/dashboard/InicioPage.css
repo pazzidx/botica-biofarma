@@ -13,6 +13,7 @@
   padding: 28px 32px;
   background: var(--bf-surface);
   border: 1px solid var(--bf-border);
+  border-left: 4px solid var(--bf-brand-red);
   border-radius: 18px;
   box-shadow: var(--bf-shadow);
   margin-bottom: 28px;
@@ -101,13 +102,13 @@
 }
 
 .action-card.is-active-module {
-  border-color: #99f6e4;
-  background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+  border-color: var(--bf-primary-border);
+  background: linear-gradient(180deg, #ffffff 0%, rgba(43, 79, 164, 0.04) 100%);
 }
 
 .action-card.is-active-module:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(15, 118, 110, 0.12);
+  box-shadow: 0 8px 24px rgba(43, 79, 164, 0.12);
 }
 
 .card-header {
@@ -139,8 +140,8 @@
   letter-spacing: 0.04em;
   padding: 4px 8px;
   border-radius: 6px;
-  background: #ccfbf1;
-  color: #0f766e;
+  background: var(--bf-primary-soft);
+  color: var(--bf-primary);
 }
 
 .badge-upcoming {

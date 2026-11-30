@@ -1,17 +1,37 @@
+import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { AlertTriangle, BarChart3, Home, LogOut, PackagePlus, Pill, Receipt, Search, Shield, User, Users } from 'lucide-react';
+import {
+  AlertTriangle,
+  BarChart3,
+  Home,
+  LogOut,
+  Menu,
+  PackagePlus,
+  Pill,
+  Receipt,
+  Search,
+  Shield,
+  ShoppingCart,
+  User,
+  Users,
+  X,
+} from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import { formatearRol } from '../../utils/roleUtils';
+import logoBiofarma from '../../assets/logo-biofarma.png';
 import './AppLayout.css';
 
 export default function AppLayout() {
   const { usuario, rol, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const [menuAbierto, setMenuAbierto] = useState(false);
 
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
   };
+
+  const cerrarMenu = () => setMenuAbierto(false);
 
   const nombreCompleto = usuario
     ? `${usuario.nombres} ${usuario.apellidos}`
@@ -21,99 +41,31 @@ export default function AppLayout() {
     <div className="layout-shell">
       <header className="layout-navbar">
         <div className="nav-container">
-          <div className="nav-brand-section">
-            <div className="nav-brand-badge" aria-hidden="true">
-              <Pill size={22} />
-            </div>
-            <div className="nav-brand-text">
-              <span className="brand-name">Botica Biofarma</span>
-              <span className="brand-app">Sistema POS & Inventario</span>
+          <div className="nav-left-group">
+            <button
+              type="button"
+              className="sidebar-toggle-btn"
+              onClick={() => setMenuAbierto((prev) => !prev)}
+              aria-label={menuAbierto ? 'Cerrar menú lateral' : 'Abrir menú lateral'}
+              aria-expanded={menuAbierto}
+            >
+              {menuAbierto ? <X size={20} /> : <Menu size={20} />}
+            </button>
+
+            <div className="nav-brand-section">
+              <div className="nav-brand-badge">
+                <img
+                  src={logoBiofarma}
+                  alt="Logo Botica Biofarma"
+                  className="brand-logo-img"
+                />
+              </div>
+              <div className="nav-brand-text">
+                <span className="brand-name">Botica Biofarma</span>
+                <span className="brand-app">Sistema POS &amp; Inventario</span>
+              </div>
             </div>
           </div>
-
-          <nav className="nav-links" aria-label="Navegación principal">
-            <NavLink
-              to="/inicio"
-              className={({ isActive }) =>
-                `nav-item ${isActive ? 'is-active' : ''}`
-              }
-            >
-              <Home size={18} />
-              <span>Inicio</span>
-            </NavLink>
-
-            <NavLink
-              to="/medicamentos/consulta"
-              className={({ isActive }) =>
-                `nav-item ${isActive ? 'is-active' : ''}`
-              }
-            >
-              <Search size={18} />
-              <span>Consulta de Stock</span>
-            </NavLink>
-
-            <NavLink
-              to="/ventas/historial"
-              className={({ isActive }) =>
-                `nav-item ${isActive ? 'is-active' : ''}`
-              }
-            >
-              <Receipt size={18} />
-              <span>Historial de Ventas</span>
-            </NavLink>
-
-            <NavLink
-              to="/ingresos"
-              className={({ isActive }) =>
-                `nav-item ${isActive ? 'is-active' : ''}`
-              }
-            >
-              <PackagePlus size={18} />
-              <span>Ingresos de Mercadería</span>
-            </NavLink>
-
-            <NavLink
-              to="/alertas"
-              className={({ isActive }) =>
-                `nav-item ${isActive ? 'is-active' : ''}`
-              }
-            >
-              <AlertTriangle size={18} />
-              <span>Alertas</span>
-            </NavLink>
-
-            {isAdmin && (
-              <>
-                <NavLink
-                  to="/usuarios"
-                  className={({ isActive }) =>
-                    `nav-item ${isActive ? 'is-active' : ''}`
-                  }
-                >
-                  <Users size={18} />
-                  <span>Gestión de Usuarios</span>
-                </NavLink>
-                <NavLink
-                  to="/medicamentos"
-                  className={({ isActive }) =>
-                    `nav-item ${isActive ? 'is-active' : ''}`
-                  }
-                >
-                  <Pill size={18} />
-                  <span>Catálogo de Medicamentos</span>
-                </NavLink>
-                <NavLink
-                  to="/reportes/diario"
-                  className={({ isActive }) =>
-                    `nav-item ${isActive ? 'is-active' : ''}`
-                  }
-                >
-                  <BarChart3 size={18} />
-                  <span>Reporte Diario</span>
-                </NavLink>
-              </>
-            )}
-          </nav>
 
           <div className="nav-user-section">
             <div className="user-profile-chip" title={`Usuario: ${usuario?.codigoUsuario || ''}`}>
@@ -143,9 +95,117 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <main className="layout-main">
-        <Outlet />
-      </main>
+      <div className="layout-body">
+        {menuAbierto && (
+          <div
+            className="sidebar-backdrop"
+            onClick={cerrarMenu}
+            aria-hidden="true"
+          />
+        )}
+
+        <aside
+          className={`layout-sidebar ${menuAbierto ? 'is-open' : ''}`}
+          aria-label="Menú lateral de navegación"
+        >
+          <nav className="sidebar-nav" aria-label="Navegación principal">
+            <NavLink
+              to="/inicio"
+              onClick={cerrarMenu}
+              className={({ isActive }) => `sidebar-item ${isActive ? 'is-active' : ''}`}
+            >
+              <Home size={21} />
+              <span>Inicio</span>
+            </NavLink>
+
+            <NavLink
+              to="/ventas/nueva"
+              onClick={cerrarMenu}
+              className={({ isActive }) => `sidebar-item ${isActive ? 'is-active' : ''}`}
+            >
+              <ShoppingCart size={21} />
+              <span>Punto de Venta</span>
+            </NavLink>
+
+            <NavLink
+              to="/medicamentos/consulta"
+              onClick={cerrarMenu}
+              className={({ isActive }) => `sidebar-item ${isActive ? 'is-active' : ''}`}
+            >
+              <Search size={21} />
+              <span>Consulta de Stock</span>
+            </NavLink>
+
+            <NavLink
+              to="/ventas/historial"
+              onClick={cerrarMenu}
+              className={({ isActive }) => `sidebar-item ${isActive ? 'is-active' : ''}`}
+            >
+              <Receipt size={21} />
+              <span>Historial de Ventas</span>
+            </NavLink>
+
+            <NavLink
+              to="/ingresos"
+              onClick={cerrarMenu}
+              title="Ingresos de Mercadería"
+              className={({ isActive }) => `sidebar-item ${isActive ? 'is-active' : ''}`}
+            >
+              <PackagePlus size={21} />
+              <span>Ingresos de Mercadería</span>
+            </NavLink>
+
+            <NavLink
+              to="/alertas"
+              onClick={cerrarMenu}
+              className={({ isActive }) => `sidebar-item ${isActive ? 'is-active' : ''}`}
+            >
+              <AlertTriangle size={21} />
+              <span>Alertas</span>
+            </NavLink>
+
+            {isAdmin && (
+              <>
+                <div className="sidebar-divider" aria-hidden="true" />
+
+                <NavLink
+                  to="/usuarios"
+                  onClick={cerrarMenu}
+                  title="Gestión de Usuarios"
+                  className={({ isActive }) => `sidebar-item ${isActive ? 'is-active' : ''}`}
+                >
+                  <Users size={21} />
+                  <span>Gestión de Usuarios</span>
+                </NavLink>
+
+                <NavLink
+                  to="/medicamentos"
+                  end
+                  onClick={cerrarMenu}
+                  title="Catálogo de Medicamentos"
+                  className={({ isActive }) => `sidebar-item ${isActive ? 'is-active' : ''}`}
+                >
+                  <Pill size={21} />
+                  <span>Catálogo</span>
+                </NavLink>
+
+                <NavLink
+                  to="/reportes/diario"
+                  onClick={cerrarMenu}
+                  className={({ isActive }) => `sidebar-item ${isActive ? 'is-active' : ''}`}
+                >
+                  <BarChart3 size={21} />
+                  <span>Reporte Diario</span>
+                </NavLink>
+              </>
+            )}
+          </nav>
+        </aside>
+
+        <main className="layout-main">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

@@ -79,6 +79,14 @@
   font-size: 0.9rem;
   color: var(--bf-text);
   background: var(--bf-surface-muted);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.reporte-date-input:focus {
+  outline: none;
+  border-color: var(--bf-primary);
+  background: var(--bf-surface);
+  box-shadow: 0 0 0 3px var(--bf-primary-soft);
 }
 
 .reporte-primary-btn {
@@ -184,8 +192,8 @@
 }
 
 .kpi-card.is-ventas .kpi-icon {
-  background: #ccfbf1;
-  color: #0f766e;
+  background: var(--bf-primary-soft);
+  color: var(--bf-primary);
 }
 
 .kpi-card.is-unidades .kpi-icon {
@@ -194,13 +202,13 @@
 }
 
 .kpi-card.is-operaciones .kpi-icon {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: var(--bf-brand-red-soft);
+  color: var(--bf-brand-red);
 }
 
 .kpi-card.is-alertas .kpi-icon {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--bf-warning-bg);
+  color: var(--bf-warning-text);
 }
 
 .kpi-label {
@@ -340,7 +348,11 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--bf-text-muted);
-  background: #fafafa;
+  background: var(--bf-surface-muted);
+}
+
+.reporte-table tbody tr:hover {
+  background: var(--bf-surface-muted);
 }
 
 .reporte-table tfoot td {

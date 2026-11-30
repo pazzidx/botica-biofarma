@@ -327,6 +327,10 @@
   border-bottom: none;
 }
 
+.consulta-table tbody tr:hover {
+  background: var(--bf-surface-muted);
+}
+
 .consulta-table tbody tr.row-agotado {
   background: #fffafb;
 }
@@ -361,8 +365,9 @@
   margin-top: 6px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--bf-warning-bg);
+  border: 1px solid var(--bf-warning-border);
+  color: var(--bf-warning-text);
   font-size: 0.75rem;
   font-weight: 600;
 }

@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: radial-gradient(circle at 50% 10%, #e2e8f0 0%, var(--bf-bg) 60%);
+  background: radial-gradient(circle at 50% 0%, rgba(43, 79, 164, 0.08) 0%, var(--bf-surface-muted) 55%, var(--bf-bg) 100%);
 }
 
 .login-card {
@@ -12,6 +12,7 @@
   max-width: 440px;
   background: var(--bf-surface);
   border: 1px solid var(--bf-border);
+  border-top: 4px solid var(--bf-brand-red);
   border-radius: 20px;
   box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04);
   padding: 36px 32px;
@@ -23,14 +24,23 @@
 }
 
 .login-brand-icon {
-  width: 58px;
-  height: 58px;
+  width: 76px;
+  height: 76px;
   margin: 0 auto 14px;
   border-radius: 16px;
-  background: var(--bf-primary-soft);
-  color: var(--bf-primary);
+  background: #ffffff;
+  border: 1px solid var(--bf-border);
+  padding: 4px;
   display: grid;
   place-items: center;
+  overflow: hidden;
+}
+
+.login-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .login-brand-name {

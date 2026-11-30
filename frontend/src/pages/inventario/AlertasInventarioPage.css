@@ -70,6 +70,11 @@
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.alertas-refresh-btn:hover:not(:disabled) {
+  background: var(--bf-primary-hover);
 }
 
 .alertas-refresh-btn:disabled {
@@ -126,8 +131,8 @@
 }
 
 .summary-card.is-stock .summary-icon {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--bf-warning-bg);
+  color: var(--bf-warning-text);
 }
 
 .summary-card.is-vencido .summary-icon {
@@ -141,13 +146,13 @@
 }
 
 .summary-card.is-15dias .summary-icon {
-  background: #fef9c3;
-  color: #a16207;
+  background: var(--bf-warning-bg);
+  color: var(--bf-warning-text);
 }
 
 .summary-card.is-30dias .summary-icon {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--bf-primary-soft);
+  color: var(--bf-primary);
 }
 
 .summary-label {
@@ -262,7 +267,11 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--bf-text-muted);
-  background: #fafafa;
+  background: var(--bf-surface-muted);
+}
+
+.alerta-table tbody tr:hover {
+  background: var(--bf-surface-muted);
 }
 
 .codigo-chip {
@@ -315,8 +324,8 @@
 }
 
 .nivel-15 {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--bf-warning-bg);
+  color: var(--bf-warning-text);
 }
 
 .nivel-30 {

@@ -311,22 +311,25 @@ export default function HistorialVentasPage() {
                       <span className="estado-badge">{venta.estado}</span>
                     </td>
                     <td className="col-actions">
-                      <button
-                        type="button"
-                        className="ventas-btn-detail"
-                        onClick={() => handleVerDetalle(venta.idVenta)}
-                      >
-                        <Eye size={15} />
-                        <span>Ver detalle</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="ventas-btn-detail"
-                        onClick={() => handleVerTicket(venta.idVenta)}
-                      >
-                        <Printer size={15} />
-                        <span>Ver / reimprimir ticket</span>
-                      </button>
+                      <div className="ventas-actions-group">
+                        <button
+                          type="button"
+                          className="ventas-btn-detail"
+                          onClick={() => handleVerDetalle(venta.idVenta)}
+                        >
+                          <Eye size={15} />
+                          <span>Ver detalle</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="ventas-btn-ticket"
+                          onClick={() => handleVerTicket(venta.idVenta)}
+                          title="Ver o reimprimir ticket"
+                        >
+                          <Printer size={15} />
+                          <span>Ticket</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

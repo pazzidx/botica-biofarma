@@ -97,15 +97,15 @@
 }
 
 .scope-admin {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
-  color: #065f46;
+  background: var(--bf-primary-soft);
+  border-color: var(--bf-primary-border);
+  color: var(--bf-primary-dark);
 }
 
 .scope-worker {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1e40af;
+  background: var(--bf-surface-subtle);
+  border-color: var(--bf-border-strong);
+  color: var(--bf-text);
 }
 
 .ventas-alert {
@@ -205,6 +205,10 @@
   background: var(--bf-surface-muted);
 }
 
+.ventas-table tbody tr:hover {
+  background: var(--bf-surface-muted);
+}
+
 .ticket-code {
   font-family: var(--bf-mono);
   font-size: 0.85rem;
@@ -240,25 +244,54 @@
   color: #166534;
 }
 
-.col-actions {
+.ventas-table th.col-actions,
+.ventas-table td.col-actions {
   text-align: right;
+  white-space: nowrap;
 }
 
-.ventas-btn-detail {
+.ventas-actions-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ventas-btn-detail,
+.ventas-btn-ticket {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
   border-radius: 8px;
-  border: 1px solid var(--bf-primary);
-  background: var(--bf-primary-soft);
-  color: var(--bf-primary);
+  font-size: 0.84rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ventas-btn-detail {
+  border: 1px solid var(--bf-border-strong);
+  background: var(--bf-surface);
+  color: var(--bf-text);
 }
 
 .ventas-btn-detail:hover {
+  background: var(--bf-surface-muted);
+  border-color: var(--bf-primary);
+  color: var(--bf-primary);
+}
+
+.ventas-btn-ticket {
+  border: 1px solid var(--bf-primary-border);
+  background: var(--bf-primary-soft);
+  color: var(--bf-primary);
+}
+
+.ventas-btn-ticket:hover {
   background: var(--bf-primary);
+  border-color: var(--bf-primary);
   color: #ffffff;
 }
 

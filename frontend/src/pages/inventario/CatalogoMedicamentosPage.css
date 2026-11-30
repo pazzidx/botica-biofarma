@@ -124,11 +124,19 @@
   min-width: 0;
   box-sizing: border-box;
   padding: 10px 12px;
-  border: 1px solid var(--bf-border);
+  border: 1px solid var(--bf-border-strong);
   border-radius: 10px;
   font-size: 0.94rem;
-  background: var(--bf-bg);
+  background: var(--bf-surface-muted);
   color: var(--bf-text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: var(--bf-primary);
+  background: var(--bf-surface);
+  box-shadow: 0 0 0 3px var(--bf-primary-soft);
 }
 
 .form-group input:disabled {
@@ -165,6 +173,11 @@
   color: #fff;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--bf-primary-hover);
 }
 
 .btn-primary:disabled {
@@ -174,12 +187,17 @@
 
 .btn-secondary {
   padding: 11px 16px;
-  border: 1px solid var(--bf-border);
+  border: 1px solid var(--bf-border-strong);
   border-radius: 10px;
-  background: transparent;
+  background: var(--bf-surface);
   color: var(--bf-text);
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-secondary:hover {
+  background: var(--bf-surface-muted);
 }
 
 .list-toolbar {
@@ -253,6 +271,11 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--bf-muted);
+  background: var(--bf-surface-muted);
+}
+
+.catalogo-table tbody tr:hover {
+  background: var(--bf-surface-muted);
 }
 
 .row-inactive {

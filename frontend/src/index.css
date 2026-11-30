@@ -1,15 +1,42 @@
 :root {
-  --bf-bg: #f1f5f9;
+  /* Superficies y neutros principales */
+  --bf-bg: #ffffff;
   --bf-surface: #ffffff;
   --bf-surface-muted: #f8fafc;
+  --bf-surface-subtle: #f1f5f9;
   --bf-border: #e2e8f0;
   --bf-border-strong: #cbd5e1;
-  --bf-text: #0f172a;
+
+  /* Texto en gris muy oscuro para lectura cómoda */
+  --bf-text: #1e293b;
   --bf-text-muted: #475569;
-  --bf-primary: #0f766e;
-  --bf-primary-hover: #0d5e58;
-  --bf-primary-soft: rgba(15, 118, 110, 0.12);
-  --bf-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+  --bf-muted: #475569;
+
+  /* Azul del emblema (Botica Biofarma) */
+  --bf-primary: #2b4fa4;
+  --bf-primary-hover: #213d82;
+  --bf-primary-dark: #1b326b;
+  --bf-primary-soft: rgba(43, 79, 164, 0.1);
+  --bf-primary-soft-strong: rgba(43, 79, 164, 0.16);
+  --bf-primary-border: rgba(43, 79, 164, 0.28);
+
+  /* Rojo de la cruz (acento de marca) y rojo semántico para errores/acciones destructivas */
+  --bf-brand-red: #a60101;
+  --bf-brand-red-soft: rgba(166, 1, 1, 0.08);
+  --bf-brand-red-border: rgba(166, 1, 1, 0.24);
+  --bf-danger: #dc2626;
+  --bf-danger-hover: #b91c1c;
+  --bf-danger-text: #991b1b;
+  --bf-danger-bg: #fef2f2;
+  --bf-danger-border: #fecaca;
+
+  /* Amarillo de la B (acentos moderados y avisos con texto oscuro) */
+  --bf-brand-yellow: #fde802;
+  --bf-warning-bg: #fef9c3;
+  --bf-warning-border: #fde047;
+  --bf-warning-text: #713f12;
+
+  --bf-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
   --bf-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --bf-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 
@@ -34,8 +61,18 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font-family: inherit;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--bf-primary);
+  outline-offset: 2px;
 }
 
 .access-denied-card {
@@ -43,10 +80,10 @@ select {
   margin: 64px auto;
   padding: 28px;
   background: var(--bf-surface);
-  border: 1px solid #fecaca;
+  border: 1px solid var(--bf-danger-border);
   border-radius: 14px;
   text-align: center;
-  color: #991b1b;
+  color: var(--bf-danger-text);
 }
 
 .auth-loading-screen {

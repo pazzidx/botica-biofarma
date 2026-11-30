@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, Eye, EyeOff, Loader2, LogIn, Pill, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Loader2, LogIn, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
+import logoBiofarma from '../../assets/logo-biofarma.png';
 import './LoginPage.css';
 
 export default function LoginPage() {
@@ -72,8 +73,12 @@ export default function LoginPage() {
     <div className="login-viewport">
       <div className="login-card" role="region" aria-label="Inicio de sesión">
         <header className="login-header">
-          <div className="login-brand-icon" aria-hidden="true">
-            <Pill size={32} />
+          <div className="login-brand-icon">
+            <img
+              src={logoBiofarma}
+              alt="Logo Botica Biofarma"
+              className="login-logo-img"
+            />
           </div>
           <span className="login-brand-name">Botica Biofarma</span>
           <h1 className="login-title">Control de Inventario y Ventas</h1>

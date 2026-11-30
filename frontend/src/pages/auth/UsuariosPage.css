@@ -329,6 +329,7 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--bf-text-muted);
+  background: var(--bf-surface-muted);
   border-bottom: 2px solid var(--bf-border);
 }
 
@@ -367,13 +368,13 @@
 }
 
 .role-admin {
-  background: #ede9fe;
-  color: #5b21b6;
+  background: var(--bf-primary-soft);
+  color: var(--bf-primary);
 }
 
 .role-worker {
-  background: #e0f2fe;
-  color: #075985;
+  background: var(--bf-surface-subtle);
+  color: var(--bf-text);
 }
 
 .status-dot {
@@ -442,9 +443,9 @@
   gap: 8px;
   padding: 11px 13px;
   border-radius: 10px;
-  background: #e0f2fe;
-  border: 1.5px solid #bae6fd;
-  color: #075985;
+  background: var(--bf-primary-soft);
+  border: 1.5px solid var(--bf-primary-border);
+  color: var(--bf-primary);
   font-size: 0.88rem;
   font-weight: 700;
 }

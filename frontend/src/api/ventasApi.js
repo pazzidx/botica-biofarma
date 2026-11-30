@@ -15,10 +15,13 @@ export async function registrarVenta(items, constancia) {
 
 /**
  * Consulta el historial de ventas.
- * El servidor determina identidad y rol directamente desde el token JWT.
+ * El servidor determina identidad y rol directamente desde el token JWT;
+ * solo ADMINISTRADORA puede enviar idUsuario para filtrar por responsable (HU-03 / HU-11).
  */
-export async function listarHistorialVentas() {
-  const response = await httpClient.get('/api/v1/ventas/historial');
+export async function listarHistorialVentas(idUsuario = null) {
+  const response = await httpClient.get('/api/v1/ventas/historial', {
+    params: idUsuario ? { idUsuario } : {},
+  });
   return response.data;
 }
 

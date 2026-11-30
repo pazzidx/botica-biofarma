@@ -70,7 +70,7 @@ class VentaControllerTest {
     @Test
     @WithMockUser(username = "trab01", roles = "TRABAJADORA")
     void deberiaListarHistorialParaTrabajadoraAutenticada() throws Exception {
-        when(listarHistorialVentasUseCase.ejecutar()).thenReturn(List.of(
+        when(listarHistorialVentasUseCase.ejecutar(null)).thenReturn(List.of(
                 new VentaResumenResponse(
                         10,
                         "T-2026-0001",
@@ -87,6 +87,29 @@ class VentaControllerTest {
         mockMvc.perform(get("/api/v1/ventas/historial"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].numeroTicket").value("T-2026-0001"))
+                .andExpect(jsonPath("$[0].codigoUsuario").value("trab01"));
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMINISTRADORA")
+    void deberiaPermitirAAdministradoraFiltrarHistorialPorIdUsuario() throws Exception {
+        when(listarHistorialVentasUseCase.ejecutar(2)).thenReturn(List.of(
+                new VentaResumenResponse(
+                        10,
+                        "T-2026-0001",
+                        2,
+                        "trab01",
+                        "Lucia Gomez",
+                        LocalDateTime.of(2026, 11, 26, 10, 0),
+                        new BigDecimal("25.00"),
+                        "COMPLETADA",
+                        2
+                )
+        ));
+
+        mockMvc.perform(get("/api/v1/ventas/historial").param("idUsuario", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].idUsuario").value(2))
                 .andExpect(jsonPath("$[0].codigoUsuario").value("trab01"));
     }
 

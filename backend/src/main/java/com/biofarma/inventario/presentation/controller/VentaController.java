@@ -66,8 +66,10 @@ public class VentaController {
 
     @GetMapping("/historial")
     @PreAuthorize("hasAnyRole('ADMINISTRADORA', 'TRABAJADORA')")
-    public ResponseEntity<List<VentaResumenResponse>> listarHistorial() {
-        return ResponseEntity.ok(listarHistorialVentasUseCase.ejecutar());
+    public ResponseEntity<List<VentaResumenResponse>> listarHistorial(
+            @RequestParam(name = "idUsuario", required = false) Integer idUsuario
+    ) {
+        return ResponseEntity.ok(listarHistorialVentasUseCase.ejecutar(idUsuario));
     }
 
     @GetMapping("/{id}")

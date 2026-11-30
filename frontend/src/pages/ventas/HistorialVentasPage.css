@@ -163,6 +163,18 @@
   color: var(--bf-text);
 }
 
+.ventas-user-filter {
+  min-width: 230px;
+  padding: 9px 12px;
+  border: 1px solid var(--bf-border-strong);
+  border-radius: 10px;
+  background: var(--bf-surface);
+  color: var(--bf-text);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 .ventas-btn-refresh {
   display: inline-flex;
   align-items: center;

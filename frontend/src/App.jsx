@@ -11,6 +11,7 @@ import IngresosMercaderiaPage from './pages/inventario/IngresosMercaderiaPage';
 import AlertasInventarioPage from './pages/inventario/AlertasInventarioPage';
 import HistorialVentasPage from './pages/ventas/HistorialVentasPage';
 import PuntoVentaPage from './pages/ventas/PuntoVentaPage';
+import ReporteDiarioPage from './pages/reportes/ReporteDiarioPage';
 import AccesoDenegadoPage from './pages/error/AccesoDenegadoPage';
 
 export default function App() {
@@ -96,6 +97,16 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={['ADMINISTRADORA', 'TRABAJADORA']}>
                   <AlertasInventarioPage />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Reporte diario consolidado exclusivo para ADMINISTRADORA (HU-12) */}
+            <Route
+              path="/reportes/diario"
+              element={
+                <ProtectedRoute allowedRoles={['ADMINISTRADORA']}>
+                  <ReporteDiarioPage />
                 </ProtectedRoute>
               }
             />

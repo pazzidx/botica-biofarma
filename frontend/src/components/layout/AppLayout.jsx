@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { AlertTriangle, Home, LogOut, PackagePlus, Pill, Receipt, Search, Shield, User, Users } from 'lucide-react';
+import { AlertTriangle, BarChart3, Home, LogOut, PackagePlus, Pill, Receipt, Search, Shield, User, Users } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import { formatearRol } from '../../utils/roleUtils';
 import './AppLayout.css';
@@ -101,6 +101,15 @@ export default function AppLayout() {
                 >
                   <Pill size={18} />
                   <span>Catálogo de Medicamentos</span>
+                </NavLink>
+                <NavLink
+                  to="/reportes/diario"
+                  className={({ isActive }) =>
+                    `nav-item ${isActive ? 'is-active' : ''}`
+                  }
+                >
+                  <BarChart3 size={18} />
+                  <span>Reporte Diario</span>
                 </NavLink>
               </>
             )}

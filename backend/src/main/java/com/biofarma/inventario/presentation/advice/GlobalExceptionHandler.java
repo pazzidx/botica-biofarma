@@ -8,6 +8,7 @@ import com.biofarma.inventario.domain.exception.DatosInventarioInconsistentesExc
 import com.biofarma.inventario.domain.exception.DatosIngresoInvalidosException;
 import com.biofarma.inventario.domain.exception.DatosMedicamentoInvalidosException;
 import com.biofarma.inventario.domain.exception.DatosUsuarioInvalidosException;
+import com.biofarma.inventario.domain.exception.FechaReporteInvalidaException;
 import com.biofarma.inventario.domain.exception.LoteDuplicadoException;
 import com.biofarma.inventario.domain.exception.MedicamentoInactivoException;
 import com.biofarma.inventario.domain.exception.MedicamentoNoEncontradoException;
@@ -377,6 +378,20 @@ public class GlobalExceptionHandler {
                 ex.getMessage(),
                 request.getRequestURI(),
                 Map.of()
+        );
+    }
+
+    @ExceptionHandler(FechaReporteInvalidaException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidReportDate(
+            FechaReporteInvalidaException ex,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "Fecha inválida",
+                ex.getMessage(),
+                request.getRequestURI(),
+                Map.of("fecha", ex.getMessage())
         );
     }
 

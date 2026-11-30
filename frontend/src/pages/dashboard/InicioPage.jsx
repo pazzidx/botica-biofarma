@@ -96,19 +96,22 @@ export default function InicioPage() {
               <Link to="/ventas/nueva" className="card-action-btn">Nueva venta</Link>
             </div>
 
-            <div className="action-card is-upcoming">
+            <div className="action-card is-active-module">
               <div className="card-header">
-                <div className="card-icon">
+                <div className="card-icon is-primary">
                   <TrendingUp size={24} />
                 </div>
-                <span className="badge-upcoming">Sprint 4</span>
+                <span className="badge-ready">Módulo Habilitado</span>
               </div>
               <h2 className="card-title">Reportes y Supervisión</h2>
               <p className="card-desc">
-                Consolidado diario de ventas, trazabilidad por trabajador y turno,
-                y valorización global de inventario.
+                Consolidado diario de ventas, recaudación por trabajador
+                y existencias vigentes de inventario al cierre.
               </p>
-              <span className="card-note">Próxima implementación (HU-11 y HU-12)</span>
+              <Link to="/reportes/diario" className="card-action-btn">
+                <span>Ver reporte diario</span>
+                <ArrowRight size={16} />
+              </Link>
             </div>
           </>
         ) : (

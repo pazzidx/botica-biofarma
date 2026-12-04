@@ -11,10 +11,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.biofarma.inventario.application.dto.MedicamentoDisponibilidadResponse;
+import com.biofarma.inventario.application.service.ConsultaDisponibilidadMedicamentos;
 import com.biofarma.inventario.domain.exception.DatosInventarioInconsistentesException;
 import com.biofarma.inventario.domain.exception.DatosMedicamentoInvalidosException;
 import com.biofarma.inventario.domain.repository.LoteRepository;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -43,7 +46,7 @@ class ConsultarDisponibilidadVentaUseCaseTest {
     private static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
 
     @Mock
-    private ConsultarDisponibilidadMedicamentosUseCase consulta;
+    private ConsultaDisponibilidadMedicamentos consulta;
 
     @Mock
     private LoteRepository lotes;
@@ -195,5 +198,23 @@ class ConsultarDisponibilidadVentaUseCaseTest {
         assertThrows(DatosInventarioInconsistentesException.class, () -> useCase.ejecutar("Paracetamol"));
 
         verifyNoInteractions(lotes);
+    }
+
+    @Test
+    void usaLaFechaExactaDelClockFijoEnZonaAmericaLimaAlConsultarLotesVigentes() {
+        // 2026-12-05T02:30:00Z corresponde a 2026-12-04T21:30:00 en America/Lima (UTC-5)
+        Clock relojFijo = Clock.fixed(Instant.parse("2026-12-05T02:30:00Z"), ZONA_LIMA);
+        ConsultarDisponibilidadVentaUseCase useCaseDeterministico =
+                new ConsultarDisponibilidadVentaUseCase(consulta, lotes, relojFijo);
+        MedicamentoDisponibilidadResponse med = disponibilidad(10, "MED-010", "Paracetamol", 10, false);
+        when(consulta.ejecutar("Paracetamol", null)).thenReturn(List.of(med));
+        when(lotes.obtenerStockVigente(List.of(10), LocalDate.of(2026, 12, 4)))
+                .thenReturn(Map.of(10, 7L));
+
+        List<MedicamentoDisponibilidadResponse> resultado = useCaseDeterministico.ejecutar("Paracetamol");
+
+        assertEquals(1, resultado.size());
+        assertEquals(7, resultado.get(0).stockActual());
+        verify(lotes).obtenerStockVigente(List.of(10), LocalDate.of(2026, 12, 4));
     }
 }

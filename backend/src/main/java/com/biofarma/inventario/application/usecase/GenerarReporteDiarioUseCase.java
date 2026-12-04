@@ -7,7 +7,7 @@ import com.biofarma.inventario.domain.model.Medicamento;
 import com.biofarma.inventario.domain.model.ReporteDiario;
 import com.biofarma.inventario.domain.model.Venta;
 import com.biofarma.inventario.domain.repository.MedicamentoRepository;
-import com.biofarma.inventario.domain.repository.StockInventarioRepository;
+import com.biofarma.inventario.domain.repository.StockConsultaRepository;
 import com.biofarma.inventario.domain.repository.VentaRepository;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -34,9 +34,9 @@ public class GenerarReporteDiarioUseCase {
     private static final DateTimeFormatter FECHA_STRICT_FORMATTER =
             DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
 
-    private final VentaRepository ventaRepository;
     private final MedicamentoRepository medicamentoRepository;
-    private final StockInventarioRepository stockInventarioRepository;
+    private final StockConsultaRepository stockConsultaRepository;
+    private final VentaRepository ventaRepository;
     private final ReporteDiarioMapper reporteDiarioMapper;
     private final Clock clock;
 
@@ -44,13 +44,13 @@ public class GenerarReporteDiarioUseCase {
     public GenerarReporteDiarioUseCase(
             VentaRepository ventaRepository,
             MedicamentoRepository medicamentoRepository,
-            StockInventarioRepository stockInventarioRepository,
+            StockConsultaRepository stockConsultaRepository,
             ReporteDiarioMapper reporteDiarioMapper
     ) {
         this(
                 ventaRepository,
                 medicamentoRepository,
-                stockInventarioRepository,
+                stockConsultaRepository,
                 reporteDiarioMapper,
                 Clock.system(ZONA_HORARIA_NEGOCIO)
         );
@@ -59,13 +59,13 @@ public class GenerarReporteDiarioUseCase {
     public GenerarReporteDiarioUseCase(
             VentaRepository ventaRepository,
             MedicamentoRepository medicamentoRepository,
-            StockInventarioRepository stockInventarioRepository,
+            StockConsultaRepository stockConsultaRepository,
             ReporteDiarioMapper reporteDiarioMapper,
             Clock clock
     ) {
         this.ventaRepository = ventaRepository;
         this.medicamentoRepository = medicamentoRepository;
-        this.stockInventarioRepository = stockInventarioRepository;
+        this.stockConsultaRepository = stockConsultaRepository;
         this.reporteDiarioMapper = reporteDiarioMapper;
         this.clock = clock;
     }
@@ -92,7 +92,7 @@ public class GenerarReporteDiarioUseCase {
 
         Map<Integer, Integer> stockPorProducto = medicamentosActivos.isEmpty()
                 ? Map.of()
-                : stockInventarioRepository.obtenerStockActualPorProductos(
+                : stockConsultaRepository.obtenerStockActualPorProductos(
                         medicamentosActivos.stream()
                                 .map(Medicamento::getIdProducto)
                                 .toList()

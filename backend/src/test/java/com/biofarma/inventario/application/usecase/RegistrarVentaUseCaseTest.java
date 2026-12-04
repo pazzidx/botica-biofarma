@@ -34,6 +34,8 @@ import com.biofarma.inventario.domain.repository.StockInventarioRepository;
 import com.biofarma.inventario.domain.repository.VentaRepository;
 import com.biofarma.inventario.domain.service.AuthenticatedUserProvider;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -654,5 +656,26 @@ class RegistrarVentaUseCaseTest {
         assertEquals("Receta presentada en mostrador", venta.getConstanciaReceta().observacion());
         assertEquals("REC-MIX-01", respuesta.codigoReceta());
         assertImporte("50.00", respuesta.total());
+    }
+
+    @Test
+    void usaFechaYHoraExactaDelClockFijoEnAmericaLimaParaVentaYLotesFefo() {
+        // 2026-12-05T03:15:00Z corresponde a 2026-12-04T22:15:00 en America/Lima (UTC-5)
+        Clock relojFijo = Clock.fixed(Instant.parse("2026-12-05T03:15:00Z"), ZONA_LIMA);
+        RegistrarVentaUseCase useCaseDeterministico =
+                new RegistrarVentaUseCase(medicamentos, lotes, inventario, ventas, autenticacion, new VentaMapper(), relojFijo);
+        Medicamento med = medicamento(10, "Paracetamol", "10.00", false, true);
+        LocalDate fechaLimaEsperada = LocalDate.of(2026, 12, 4);
+        stubUsuarioAutenticado();
+        when(lotes.listarVigentesFefo(10, fechaLimaEsperada)).thenReturn(List.of(lote(100, 10, "L-001", 90, 10)));
+        when(medicamentos.findById(10)).thenReturn(Optional.of(med));
+        when(inventario.obtenerStockActual(10)).thenReturn(10);
+        when(inventario.decrementarStock(10, 1)).thenReturn(1);
+        stubGuardarEcoVenta();
+
+        VentaDetalleResponse respuesta = useCaseDeterministico.ejecutar(request(item(10, "1")));
+
+        assertEquals(LocalDateTime.of(2026, 12, 4, 22, 15, 0), respuesta.fechaVenta());
+        verify(lotes).listarVigentesFefo(10, fechaLimaEsperada);
     }
 }

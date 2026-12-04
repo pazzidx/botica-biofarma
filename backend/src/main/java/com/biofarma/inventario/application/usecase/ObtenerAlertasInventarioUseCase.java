@@ -11,7 +11,7 @@ import com.biofarma.inventario.domain.model.Medicamento;
 import com.biofarma.inventario.domain.model.NivelAlertaVencimiento;
 import com.biofarma.inventario.domain.repository.LoteRepository;
 import com.biofarma.inventario.domain.repository.MedicamentoRepository;
-import com.biofarma.inventario.domain.repository.StockInventarioRepository;
+import com.biofarma.inventario.domain.repository.StockConsultaRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -32,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ObtenerAlertasInventarioUseCase {
 
     private final MedicamentoRepository medicamentoRepository;
-    private final StockInventarioRepository stockInventarioRepository;
+    private final StockConsultaRepository stockConsultaRepository;
     private final LoteRepository loteRepository;
     private final AlertaInventarioMapper mapper;
     private final Clock clock;
@@ -40,13 +40,13 @@ public class ObtenerAlertasInventarioUseCase {
     @Autowired
     public ObtenerAlertasInventarioUseCase(
             MedicamentoRepository medicamentoRepository,
-            StockInventarioRepository stockInventarioRepository,
+            StockConsultaRepository stockConsultaRepository,
             LoteRepository loteRepository,
             AlertaInventarioMapper mapper
     ) {
         this(
                 medicamentoRepository,
-                stockInventarioRepository,
+                stockConsultaRepository,
                 loteRepository,
                 mapper,
                 Clock.systemDefaultZone()
@@ -55,13 +55,13 @@ public class ObtenerAlertasInventarioUseCase {
 
     public ObtenerAlertasInventarioUseCase(
             MedicamentoRepository medicamentoRepository,
-            StockInventarioRepository stockInventarioRepository,
+            StockConsultaRepository stockConsultaRepository,
             LoteRepository loteRepository,
             AlertaInventarioMapper mapper,
             Clock clock
     ) {
         this.medicamentoRepository = medicamentoRepository;
-        this.stockInventarioRepository = stockInventarioRepository;
+        this.stockConsultaRepository = stockConsultaRepository;
         this.loteRepository = loteRepository;
         this.mapper = mapper;
         this.clock = clock;
@@ -124,7 +124,7 @@ public class ObtenerAlertasInventarioUseCase {
         List<Integer> ids = medicamentosActivos.stream()
                 .map(Medicamento::getIdProducto)
                 .toList();
-        Map<Integer, Integer> stockPorProducto = stockInventarioRepository.obtenerStockActualPorProductos(ids);
+        Map<Integer, Integer> stockPorProducto = stockConsultaRepository.obtenerStockActualPorProductos(ids);
 
         return medicamentosActivos.stream()
                 .map(med -> AlertaStockMinimo.evaluar(med, stockPorProducto.getOrDefault(med.getIdProducto(), 0)))

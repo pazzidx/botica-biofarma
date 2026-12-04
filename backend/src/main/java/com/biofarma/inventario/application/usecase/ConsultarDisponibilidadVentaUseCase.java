@@ -1,6 +1,7 @@
 package com.biofarma.inventario.application.usecase;
 
 import com.biofarma.inventario.application.dto.MedicamentoDisponibilidadResponse;
+import com.biofarma.inventario.application.service.ConsultaDisponibilidadMedicamentos;
 import com.biofarma.inventario.domain.model.EstadoDisponibilidad;
 import com.biofarma.inventario.domain.repository.LoteRepository;
 import java.time.Clock;
@@ -16,17 +17,17 @@ public class ConsultarDisponibilidadVentaUseCase {
 
     private static final ZoneId ZONA_HORARIA_NEGOCIO = ZoneId.of("America/Lima");
 
-    private final ConsultarDisponibilidadMedicamentosUseCase consulta;
+    private final ConsultaDisponibilidadMedicamentos consulta;
     private final LoteRepository lotes;
     private final Clock clock;
 
     @Autowired
-    public ConsultarDisponibilidadVentaUseCase(ConsultarDisponibilidadMedicamentosUseCase consulta,
+    public ConsultarDisponibilidadVentaUseCase(ConsultaDisponibilidadMedicamentos consulta,
                                                LoteRepository lotes) {
         this(consulta, lotes, Clock.system(ZONA_HORARIA_NEGOCIO));
     }
 
-    public ConsultarDisponibilidadVentaUseCase(ConsultarDisponibilidadMedicamentosUseCase consulta,
+    public ConsultarDisponibilidadVentaUseCase(ConsultaDisponibilidadMedicamentos consulta,
                                                LoteRepository lotes,
                                                Clock clock) {
         this.consulta = consulta;

@@ -2,12 +2,13 @@ package com.biofarma.inventario.application.usecase;
 
 import com.biofarma.inventario.application.dto.MedicamentoDisponibilidadResponse;
 import com.biofarma.inventario.application.mapper.DisponibilidadMedicamentoMapper;
+import com.biofarma.inventario.application.service.ConsultaDisponibilidadMedicamentos;
 import com.biofarma.inventario.domain.exception.DatosInventarioInconsistentesException;
 import com.biofarma.inventario.domain.exception.DatosMedicamentoInvalidosException;
 import com.biofarma.inventario.domain.model.DisponibilidadMedicamento;
 import com.biofarma.inventario.domain.model.Medicamento;
 import com.biofarma.inventario.domain.repository.MedicamentoRepository;
-import com.biofarma.inventario.domain.repository.StockInventarioRepository;
+import com.biofarma.inventario.domain.repository.StockConsultaRepository;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,26 +20,27 @@ import org.springframework.transaction.annotation.Transactional;
  * y consulta de disponibilidad y stock vigente en tiempo real.
  */
 @Service
-public class ConsultarDisponibilidadMedicamentosUseCase {
+public class ConsultarDisponibilidadMedicamentosUseCase implements ConsultaDisponibilidadMedicamentos {
 
     private static final int MAX_TERMINO_LENGTH = 150;
     private static final int LIMITE_POR_DEFECTO = 50;
     private static final int LIMITE_MAXIMO = 100;
 
     private final MedicamentoRepository medicamentoRepository;
-    private final StockInventarioRepository stockInventarioRepository;
+    private final StockConsultaRepository stockConsultaRepository;
     private final DisponibilidadMedicamentoMapper disponibilidadMapper;
 
     public ConsultarDisponibilidadMedicamentosUseCase(
             MedicamentoRepository medicamentoRepository,
-            StockInventarioRepository stockInventarioRepository,
+            StockConsultaRepository stockConsultaRepository,
             DisponibilidadMedicamentoMapper disponibilidadMapper
     ) {
         this.medicamentoRepository = medicamentoRepository;
-        this.stockInventarioRepository = stockInventarioRepository;
+        this.stockConsultaRepository = stockConsultaRepository;
         this.disponibilidadMapper = disponibilidadMapper;
     }
 
+    @Override
     @Transactional(readOnly = true)
     public List<MedicamentoDisponibilidadResponse> ejecutar(String termino, Integer limite) {
         String terminoNormalizado = validarYNormalizarTermino(termino);
@@ -53,7 +55,7 @@ public class ConsultarDisponibilidadMedicamentosUseCase {
         }
 
         Map<Integer, Medicamento> medicamentosUnicos = deduplicarManteniendoOrden(coincidencias);
-        Map<Integer, Integer> stockPorProducto = stockInventarioRepository.obtenerStockActualPorProductos(
+        Map<Integer, Integer> stockPorProducto = stockConsultaRepository.obtenerStockActualPorProductos(
                 List.copyOf(medicamentosUnicos.keySet())
         );
         if (stockPorProducto == null) {

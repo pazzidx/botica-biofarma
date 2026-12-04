@@ -114,6 +114,13 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <argLine>-XX:+EnableDynamicAgentLoading -Xshare:off</argLine>
+                    <!-- Aislamiento de pruebas: las propiedades de sistema tienen mayor precedencia que las
+                         variables de entorno (p. ej. SPRING_DATASOURCE_URL), por lo que las pruebas nunca se
+                         conectan a SQL Server aunque el entorno de la terminal lo configure. -->
+                    <systemPropertyVariables>
+                        <spring.datasource.url>jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;MODE=MSSQLServer</spring.datasource.url>
+                        <spring.datasource.driver-class-name>org.h2.Driver</spring.datasource.driver-class-name>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
             <plugin>

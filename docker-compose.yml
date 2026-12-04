@@ -4,8 +4,10 @@ services:
     container_name: biofarma-sqlserver
     environment:
       - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=Biofarma2026!Secure
-      - MSSQL_PID=Express
+      # La contraseña de SA se lee del archivo .env (no versionado) o del entorno.
+      # Ver .env.example. Debe coincidir con SPRING_DATASOURCE_PASSWORD del backend.
+      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD en el archivo .env (use .env.example como plantilla)}
+      - MSSQL_PID=${MSSQL_PID:-Express}
     ports:
       - "1433:1433"
     volumes:

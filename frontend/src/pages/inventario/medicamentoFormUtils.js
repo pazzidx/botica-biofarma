@@ -83,3 +83,33 @@ export function construirPayloadMedicamento(form, { includeCodigo = false } = {}
 
   return payload;
 }
+
+/**
+ * Filtra el catálogo de medicamentos por código, nombre comercial o principio activo.
+ */
+export function filtrarMedicamentos(medicamentos, searchTerm) {
+  const query = searchTerm.trim().toLowerCase();
+  if (!query) return medicamentos;
+  return medicamentos.filter(
+    (item) =>
+      (item.codigoProducto || '').toLowerCase().includes(query) ||
+      (item.nombreComercial || '').toLowerCase().includes(query) ||
+      (item.principioActivo || '').toLowerCase().includes(query)
+  );
+}
+
+/**
+ * Mapea un medicamento del catálogo al estado editable del formulario.
+ */
+export function mapearMedicamentoAFormulario(med) {
+  return {
+    codigoProducto: med.codigoProducto,
+    nombreComercial: med.nombreComercial,
+    principioActivo: med.principioActivo || '',
+    presentacion: med.presentacion,
+    laboratorio: med.laboratorio || '',
+    precioVenta: String(med.precioVenta),
+    stockMinimo: String(med.stockMinimo),
+    requiereReceta: Boolean(med.requiereReceta),
+  };
+}

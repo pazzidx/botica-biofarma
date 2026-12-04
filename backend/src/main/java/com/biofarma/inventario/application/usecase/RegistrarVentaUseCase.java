@@ -17,6 +17,7 @@ import com.biofarma.inventario.domain.repository.VentaRepository;
 import com.biofarma.inventario.domain.service.AuthenticatedUserProvider;
 import java.math.BigDecimal;
 import java.nio.ByteBuffer;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -25,13 +26,18 @@ import java.util.Base64;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RegistrarVentaUseCase {
 
+    private static final ZoneId ZONA_HORARIA_NEGOCIO = ZoneId.of("America/Lima");
     private static final BigDecimal TOTAL_MAXIMO = new BigDecimal("99999999.99");
+    private static final String ESTADO_VENTA_COMPLETADA = "COMPLETADA";
+    private static final String PREFIJO_NUMERO_TICKET = "V-";
+    private static final int BYTES_UUID = 16;
 
     private final MedicamentoRepository medicamentos;
     private final LoteRepository lotes;
@@ -39,16 +45,26 @@ public class RegistrarVentaUseCase {
     private final VentaRepository ventas;
     private final AuthenticatedUserProvider autenticacion;
     private final VentaMapper mapper;
+    private final Clock clock;
 
+    @Autowired
     public RegistrarVentaUseCase(MedicamentoRepository medicamentos, LoteRepository lotes,
                                 StockInventarioRepository inventario, VentaRepository ventas,
                                 AuthenticatedUserProvider autenticacion, VentaMapper mapper) {
+        this(medicamentos, lotes, inventario, ventas, autenticacion, mapper, Clock.system(ZONA_HORARIA_NEGOCIO));
+    }
+
+    public RegistrarVentaUseCase(MedicamentoRepository medicamentos, LoteRepository lotes,
+                                StockInventarioRepository inventario, VentaRepository ventas,
+                                AuthenticatedUserProvider autenticacion, VentaMapper mapper,
+                                Clock clock) {
         this.medicamentos = medicamentos;
         this.lotes = lotes;
         this.inventario = inventario;
         this.ventas = ventas;
         this.autenticacion = autenticacion;
         this.mapper = mapper;
+        this.clock = clock;
     }
 
     @Transactional
@@ -63,7 +79,7 @@ public class RegistrarVentaUseCase {
             cantidades.merge(item.idProducto(), (long) cantidad, Long::sum);
         }
 
-        LocalDateTime fecha = LocalDateTime.now(ZoneId.of("America/Lima"));
+        LocalDateTime fecha = LocalDateTime.now(clock);
         List<DetalleVenta> detalles = new ArrayList<>();
         // El orden de productos es estable para ventas con carritos superpuestos.
         ConstanciaReceta constancia = null;
@@ -76,7 +92,7 @@ public class RegistrarVentaUseCase {
             throw new DatosVentaInvalidosException("El total supera el importe máximo de una venta.");
         }
         Venta venta = new Venta(null, generarNumero(), usuario.idUsuario(), usuario.codigoUsuario(),
-                null, fecha, total, "COMPLETADA", detalles, constancia);
+                null, fecha, total, ESTADO_VENTA_COMPLETADA, detalles, constancia);
         return mapper.toDetalleResponse(ventas.guardar(venta));
     }
 
@@ -125,8 +141,8 @@ public class RegistrarVentaUseCase {
 
     private String generarNumero() {
         UUID uuid = UUID.randomUUID();
-        byte[] bytes = ByteBuffer.allocate(16)
+        byte[] bytes = ByteBuffer.allocate(BYTES_UUID)
                 .putLong(uuid.getMostSignificantBits()).putLong(uuid.getLeastSignificantBits()).array();
-        return "V-" + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        return PREFIJO_NUMERO_TICKET + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 }

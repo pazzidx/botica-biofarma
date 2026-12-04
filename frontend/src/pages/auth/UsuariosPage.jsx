@@ -23,90 +23,19 @@ import {
 } from '../../api/usuariosApi';
 import { useAuth } from '../../context/useAuth';
 import { formatearRol } from '../../utils/roleUtils';
+import { formatearFechaHoraCorta } from '../../utils/dateFormatUtils';
+import {
+  formatearNombrePropio,
+  INITIAL_USUARIO_FORM,
+  validarFormularioEdicion,
+  validarFormularioRegistro,
+} from './usuariosFormUtils';
 import './UsuariosPage.css';
-
-const INITIAL_FORM = {
-  codigoUsuario: '',
-  nombres: '',
-  apellidos: '',
-  password: '',
-};
-
-const CODIGO_REGEX = /^[A-Za-z0-9._-]+$/;
-const SOLO_LETRAS_REGEX = /^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]+$/;
-
-function formatearNombrePropio(valor) {
-  return valor
-    .replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]/g, '')
-    .replace(/(^|\s+)([a-záéíóúüñ])/g, (_, sep, letra) => sep + letra.toLocaleUpperCase('es-PE'));
-}
-
-function validarCampoNombre(valor, etiqueta) {
-  const limpio = valor.trim();
-  if (!limpio) {
-    return `${etiqueta} son obligatorios.`;
-  }
-  if (limpio.length > 100) {
-    return 'Máximo 100 caracteres.';
-  }
-  if (!SOLO_LETRAS_REGEX.test(limpio)) {
-    return `${etiqueta} solo pueden contener letras, tildes, ñ y espacios (sin números ni símbolos).`;
-  }
-  return '';
-}
-
-function validarFormularioRegistro(form) {
-  const errors = {};
-  const codigo = form.codigoUsuario.trim();
-
-  if (!codigo) {
-    errors.codigoUsuario = 'El código de usuario es obligatorio.';
-  } else if (codigo.length < 3 || codigo.length > 20) {
-    errors.codigoUsuario = 'Debe tener entre 3 y 20 caracteres.';
-  } else if (!CODIGO_REGEX.test(codigo)) {
-    errors.codigoUsuario = 'Solo letras, números, punto, guion y guion bajo.';
-  }
-
-  const errorNombres = validarCampoNombre(form.nombres, 'Los nombres');
-  if (errorNombres) errors.nombres = errorNombres;
-
-  const errorApellidos = validarCampoNombre(form.apellidos, 'Los apellidos');
-  if (errorApellidos) errors.apellidos = errorApellidos;
-
-  if (!form.password) {
-    errors.password = 'La contraseña es obligatoria.';
-  } else if (form.password.length < 6 || form.password.length > 100) {
-    errors.password = 'Debe tener entre 6 y 100 caracteres.';
-  }
-
-  return errors;
-}
-
-function validarFormularioEdicion(form) {
-  const errors = {};
-  const errorNombres = validarCampoNombre(form.nombres, 'Los nombres');
-  if (errorNombres) errors.nombres = errorNombres;
-
-  const errorApellidos = validarCampoNombre(form.apellidos, 'Los apellidos');
-  if (errorApellidos) errors.apellidos = errorApellidos;
-
-  return errors;
-}
-
-function formatearFecha(fechaIso) {
-  if (!fechaIso) return '—';
-  const fecha = new Date(fechaIso);
-  if (Number.isNaN(fecha.getTime())) return '—';
-  return new Intl.DateTimeFormat('es-PE', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(fecha);
-}
 
 export default function UsuariosPage() {
   const { usuario: usuarioSesion } = useAuth();
 
-  const [form, setForm] = useState(INITIAL_FORM);
+  const [form, setForm] = useState(INITIAL_USUARIO_FORM);
   const [fieldErrors, setFieldErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -215,7 +144,7 @@ export default function UsuariosPage() {
         rol: 'TRABAJADORA',
       });
 
-      setForm(INITIAL_FORM);
+      setForm(INITIAL_USUARIO_FORM);
       setFieldErrors({});
       setShowPassword(false);
       setUsuarios((prev) => [creado, ...prev]);
@@ -622,7 +551,7 @@ export default function UsuariosPage() {
                             {user.activo ? 'Activo' : 'Inactivo'}
                           </span>
                         </td>
-                        <td className="date-cell">{formatearFecha(user.fechaCreacion)}</td>
+                        <td className="date-cell">{formatearFechaHoraCorta(user.fechaCreacion)}</td>
                         <td className="actions-cell">
                           {protegido ? (
                             <span className="session-badge">Sesión actual</span>

@@ -17,7 +17,9 @@ import {
 } from '../../api/medicamentosApi';
 import {
   construirPayloadMedicamento,
+  filtrarMedicamentos,
   INITIAL_MEDICAMENTO_FORM,
+  mapearMedicamentoAFormulario,
   validarMedicamentoForm,
 } from './medicamentoFormUtils';
 import './CatalogoMedicamentosPage.css';
@@ -64,16 +66,10 @@ export default function CatalogoMedicamentosPage() {
     };
   }, [soloActivos]);
 
-  const filtrados = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase();
-    if (!query) return medicamentos;
-    return medicamentos.filter(
-      (item) =>
-        (item.codigoProducto || '').toLowerCase().includes(query) ||
-        (item.nombreComercial || '').toLowerCase().includes(query) ||
-        (item.principioActivo || '').toLowerCase().includes(query)
-    );
-  }, [medicamentos, searchTerm]);
+  const filtrados = useMemo(
+    () => filtrarMedicamentos(medicamentos, searchTerm),
+    [medicamentos, searchTerm]
+  );
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
@@ -92,16 +88,7 @@ export default function CatalogoMedicamentosPage() {
 
   const handleEdit = (med) => {
     setEditingId(med.idProducto);
-    setForm({
-      codigoProducto: med.codigoProducto,
-      nombreComercial: med.nombreComercial,
-      principioActivo: med.principioActivo || '',
-      presentacion: med.presentacion,
-      laboratorio: med.laboratorio || '',
-      precioVenta: String(med.precioVenta),
-      stockMinimo: String(med.stockMinimo),
-      requiereReceta: Boolean(med.requiereReceta),
-    });
+    setForm(mapearMedicamentoAFormulario(med));
     setFieldErrors({});
     setFeedback(null);
   };

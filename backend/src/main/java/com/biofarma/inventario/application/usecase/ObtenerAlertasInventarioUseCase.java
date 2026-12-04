@@ -12,6 +12,7 @@ import com.biofarma.inventario.domain.model.NivelAlertaVencimiento;
 import com.biofarma.inventario.domain.repository.LoteRepository;
 import com.biofarma.inventario.domain.repository.MedicamentoRepository;
 import com.biofarma.inventario.domain.repository.StockInventarioRepository;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -19,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,22 +35,41 @@ public class ObtenerAlertasInventarioUseCase {
     private final StockInventarioRepository stockInventarioRepository;
     private final LoteRepository loteRepository;
     private final AlertaInventarioMapper mapper;
+    private final Clock clock;
 
+    @Autowired
     public ObtenerAlertasInventarioUseCase(
             MedicamentoRepository medicamentoRepository,
             StockInventarioRepository stockInventarioRepository,
             LoteRepository loteRepository,
             AlertaInventarioMapper mapper
     ) {
+        this(
+                medicamentoRepository,
+                stockInventarioRepository,
+                loteRepository,
+                mapper,
+                Clock.systemDefaultZone()
+        );
+    }
+
+    public ObtenerAlertasInventarioUseCase(
+            MedicamentoRepository medicamentoRepository,
+            StockInventarioRepository stockInventarioRepository,
+            LoteRepository loteRepository,
+            AlertaInventarioMapper mapper,
+            Clock clock
+    ) {
         this.medicamentoRepository = medicamentoRepository;
         this.stockInventarioRepository = stockInventarioRepository;
         this.loteRepository = loteRepository;
         this.mapper = mapper;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public AlertasInventarioResponse ejecutar() {
-        return ejecutar(LocalDate.now());
+        return ejecutar(LocalDate.now(clock));
     }
 
     /**
@@ -56,7 +77,7 @@ public class ObtenerAlertasInventarioUseCase {
      */
     @Transactional(readOnly = true)
     public AlertasInventarioResponse ejecutar(LocalDate fechaReferencia) {
-        LocalDate hoy = fechaReferencia != null ? fechaReferencia : LocalDate.now();
+        LocalDate hoy = fechaReferencia != null ? fechaReferencia : LocalDate.now(clock);
         LocalDate fechaCorte = hoy.plusDays(NivelAlertaVencimiento.VENTANA_MAXIMA_DIAS);
 
         List<Medicamento> medicamentosActivos = medicamentoRepository.findByActivo(true);

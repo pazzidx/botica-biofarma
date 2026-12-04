@@ -1,8 +1,12 @@
 package com.biofarma.inventario.infrastructure.security;
 
 import com.biofarma.inventario.domain.repository.UsuarioRepository;
+import com.biofarma.inventario.presentation.advice.ApiErrorResponse;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -25,6 +29,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Configuración de seguridad Spring Security con RBAC y JWT sin estado (HU-01, HU-02, HU-03).
@@ -33,6 +38,11 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    private static final String ERROR_NO_AUTORIZADO = "No autorizado";
+    private static final String MENSAJE_NO_AUTORIZADO = "Debe iniciar sesión para acceder a este recurso.";
+    private static final String ERROR_ACCESO_DENEGADO = "Acceso denegado";
+    private static final String MENSAJE_ACCESO_DENEGADO = "No tiene permisos suficientes para realizar esta operación.";
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -67,7 +77,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            JwtAuthenticationFilter jwtAuthenticationFilter
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            ObjectMapper objectMapper
     ) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -84,26 +95,24 @@ public class SecurityConfig {
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((request, response, authException) -> {
-                            response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            response.setCharacterEncoding("UTF-8");
-                            response.getWriter().write(String.format(
-                                    "{\"timestamp\":\"%s\",\"status\":401,\"error\":\"No autorizado\",\"message\":\"Debe iniciar sesión para acceder a este recurso.\",\"path\":\"%s\",\"fieldErrors\":{}}",
-                                    LocalDateTime.now(),
-                                    request.getRequestURI()
-                            ));
-                        })
-                        .accessDeniedHandler((request, response, accessDeniedException) -> {
-                            response.setStatus(HttpStatus.FORBIDDEN.value());
-                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            response.setCharacterEncoding("UTF-8");
-                            response.getWriter().write(String.format(
-                                    "{\"timestamp\":\"%s\",\"status\":403,\"error\":\"Acceso denegado\",\"message\":\"No tiene permisos suficientes para realizar esta operación.\",\"path\":\"%s\",\"fieldErrors\":{}}",
-                                    LocalDateTime.now(),
-                                    request.getRequestURI()
-                            ));
-                        })
+                        .authenticationEntryPoint((request, response, authException) ->
+                                writeJsonErrorResponse(
+                                        response,
+                                        objectMapper,
+                                        HttpStatus.UNAUTHORIZED,
+                                        ERROR_NO_AUTORIZADO,
+                                        MENSAJE_NO_AUTORIZADO,
+                                        request.getRequestURI()
+                                ))
+                        .accessDeniedHandler((request, response, accessDeniedException) ->
+                                writeJsonErrorResponse(
+                                        response,
+                                        objectMapper,
+                                        HttpStatus.FORBIDDEN,
+                                        ERROR_ACCESO_DENEGADO,
+                                        MENSAJE_ACCESO_DENEGADO,
+                                        request.getRequestURI()
+                                ))
                 )
                 .build();
     }
@@ -119,5 +128,27 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
         return source;
+    }
+
+    private void writeJsonErrorResponse(
+            HttpServletResponse response,
+            ObjectMapper objectMapper,
+            HttpStatus status,
+            String error,
+            String message,
+            String path
+    ) throws IOException {
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding("UTF-8");
+        ApiErrorResponse body = new ApiErrorResponse(
+                LocalDateTime.now(),
+                status.value(),
+                error,
+                message,
+                path,
+                Map.of()
+        );
+        objectMapper.writeValue(response.getWriter(), body);
     }
 }

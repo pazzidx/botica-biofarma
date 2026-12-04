@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   construirPayloadMedicamento,
+  filtrarMedicamentos,
   INITIAL_MEDICAMENTO_FORM,
+  mapearMedicamentoAFormulario,
   validarMedicamentoForm,
 } from './medicamentoFormUtils.js';
 
@@ -241,4 +243,39 @@ test('payload convierte requiereReceta a booleano estricto', () => {
   assert.equal(construirPayloadMedicamento(formValido({ requiereReceta: undefined })).requiereReceta, false);
   assert.equal(construirPayloadMedicamento(formValido({ requiereReceta: 1 })).requiereReceta, true);
   assert.equal(construirPayloadMedicamento(formValido({ requiereReceta: false })).requiereReceta, false);
+});
+
+test('filtrarMedicamentos busca por codigo, nombre comercial o principio activo sin distinguir mayusculas', () => {
+  const lista = [
+    { codigoProducto: 'MED-1', nombreComercial: 'Paracetamol', principioActivo: 'Acetaminofen' },
+    { codigoProducto: 'MED-2', nombreComercial: 'Amoxil', principioActivo: 'Amoxicilina' },
+  ];
+  assert.equal(filtrarMedicamentos(lista, '   ').length, 2);
+  assert.equal(filtrarMedicamentos(lista, 'med-2').length, 1);
+  assert.equal(filtrarMedicamentos(lista, 'acetamino').length, 1);
+});
+
+test('mapearMedicamentoAFormulario convierte numeros a texto y normaliza campos opcionales nulos', () => {
+  assert.deepEqual(
+    mapearMedicamentoAFormulario({
+      codigoProducto: 'MED-1',
+      nombreComercial: 'Paracetamol',
+      principioActivo: null,
+      presentacion: 'Caja',
+      laboratorio: null,
+      precioVenta: 12.5,
+      stockMinimo: 5,
+      requiereReceta: 0,
+    }),
+    {
+      codigoProducto: 'MED-1',
+      nombreComercial: 'Paracetamol',
+      principioActivo: '',
+      presentacion: 'Caja',
+      laboratorio: '',
+      precioVenta: '12.5',
+      stockMinimo: '5',
+      requiereReceta: false,
+    },
+  );
 });

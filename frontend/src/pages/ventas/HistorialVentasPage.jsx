@@ -14,17 +14,8 @@ import { listarHistorialVentas, obtenerDetalleVenta, obtenerTicketVenta } from '
 import { listarUsuarios } from '../../api/usuariosApi';
 import { useAuth } from '../../context/useAuth';
 import TicketTermico from '../../components/TicketTermico.jsx';
+import { formatearFechaHoraCorta } from '../../utils/dateFormatUtils';
 import './HistorialVentasPage.css';
-
-function formatearFecha(fechaIso) {
-  if (!fechaIso) return '—';
-  const fecha = new Date(fechaIso);
-  if (Number.isNaN(fecha.getTime())) return '—';
-  return new Intl.DateTimeFormat('es-PE', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(fecha);
-}
 
 function formatearMoneda(monto) {
   const valor = Number(monto ?? 0);
@@ -296,7 +287,7 @@ export default function HistorialVentasPage() {
                     <td>
                       <code className="ticket-code">{venta.numeroTicket}</code>
                     </td>
-                    <td>{formatearFecha(venta.fechaVenta)}</td>
+                    <td>{formatearFechaHoraCorta(venta.fechaVenta)}</td>
                     {esAdministradora && (
                       <td>
                         <div className="worker-cell">
@@ -369,7 +360,7 @@ export default function HistorialVentasPage() {
                   <div className="ventas-meta-grid">
                     <div>
                       <span className="meta-label">Fecha de venta</span>
-                      <strong>{formatearFecha(detalleSeleccionado.fechaVenta)}</strong>
+                      <strong>{formatearFechaHoraCorta(detalleSeleccionado.fechaVenta)}</strong>
                     </div>
                     <div>
                       <span className="meta-label">Responsable</span>

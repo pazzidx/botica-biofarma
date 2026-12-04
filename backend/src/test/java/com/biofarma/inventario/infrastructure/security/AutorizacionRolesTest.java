@@ -1,8 +1,10 @@
 package com.biofarma.inventario.infrastructure.security;
 
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -218,5 +220,51 @@ class AutorizacionRolesTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.error").value("No autorizado"));
+    }
+
+    @Test
+    @DisplayName("Caracterización: 401 sin token conserva el contrato JSON completo (timestamp, status, error, message, path, fieldErrors)")
+    void deberiaRetornarContratoJsonCompletoEn401SinToken() throws Exception {
+        mockMvc.perform(get("/api/v1/usuarios"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().encoding("UTF-8"))
+                .andExpect(jsonPath("$.timestamp").value(matchesPattern("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*")))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.error").value("No autorizado"))
+                .andExpect(jsonPath("$.message").value("Debe iniciar sesión para acceder a este recurso."))
+                .andExpect(jsonPath("$.path").value("/api/v1/usuarios"))
+                .andExpect(jsonPath("$.fieldErrors").isMap())
+                .andExpect(jsonPath("$.fieldErrors").isEmpty());
+    }
+
+    @Test
+    @DisplayName("Caracterización: 403 con rol TRABAJADORA conserva el contrato JSON completo")
+    void deberiaRetornarContratoJsonCompletoEn403SinPermisos() throws Exception {
+        Usuario trabajadora = Usuario.reconstruir(
+                2,
+                "trabajadora01",
+                "Ana",
+                "Torres",
+                "$2a$10$hashed",
+                rolTrabajadora,
+                true,
+                LocalDateTime.now()
+        );
+        String token = jwtService.generarToken(trabajadora);
+        when(usuarioRepository.findByCodigoUsuario("trabajadora01")).thenReturn(Optional.of(trabajadora));
+
+        mockMvc.perform(get("/api/v1/usuarios")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().encoding("UTF-8"))
+                .andExpect(jsonPath("$.timestamp").value(matchesPattern("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*")))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.error").value("Acceso denegado"))
+                .andExpect(jsonPath("$.message").value("No tiene permisos suficientes para realizar esta operación."))
+                .andExpect(jsonPath("$.path").value("/api/v1/usuarios"))
+                .andExpect(jsonPath("$.fieldErrors").isMap())
+                .andExpect(jsonPath("$.fieldErrors").isEmpty());
     }
 }

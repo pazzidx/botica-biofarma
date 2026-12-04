@@ -16,7 +16,9 @@ import com.biofarma.inventario.domain.repository.LoteRepository;
 import com.biofarma.inventario.domain.repository.MedicamentoRepository;
 import com.biofarma.inventario.domain.repository.StockInventarioRepository;
 import com.biofarma.inventario.domain.service.AuthenticatedUserProvider;
+import java.time.Clock;
 import java.time.LocalDate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,7 +35,9 @@ public class RegistrarIngresoMercaderiaUseCase {
     private final StockInventarioRepository stockInventarioRepository;
     private final AuthenticatedUserProvider authenticatedUserProvider;
     private final IngresoInventarioMapper mapper;
+    private final Clock clock;
 
+    @Autowired
     public RegistrarIngresoMercaderiaUseCase(
             MedicamentoRepository medicamentoRepository,
             LoteRepository loteRepository,
@@ -42,12 +46,33 @@ public class RegistrarIngresoMercaderiaUseCase {
             AuthenticatedUserProvider authenticatedUserProvider,
             IngresoInventarioMapper mapper
     ) {
+        this(
+                medicamentoRepository,
+                loteRepository,
+                ingresoInventarioRepository,
+                stockInventarioRepository,
+                authenticatedUserProvider,
+                mapper,
+                Clock.systemDefaultZone()
+        );
+    }
+
+    public RegistrarIngresoMercaderiaUseCase(
+            MedicamentoRepository medicamentoRepository,
+            LoteRepository loteRepository,
+            IngresoInventarioRepository ingresoInventarioRepository,
+            StockInventarioRepository stockInventarioRepository,
+            AuthenticatedUserProvider authenticatedUserProvider,
+            IngresoInventarioMapper mapper,
+            Clock clock
+    ) {
         this.medicamentoRepository = medicamentoRepository;
         this.loteRepository = loteRepository;
         this.ingresoInventarioRepository = ingresoInventarioRepository;
         this.stockInventarioRepository = stockInventarioRepository;
         this.authenticatedUserProvider = authenticatedUserProvider;
         this.mapper = mapper;
+        this.clock = clock;
     }
 
     /**
@@ -64,7 +89,7 @@ public class RegistrarIngresoMercaderiaUseCase {
             throw new MedicamentoInactivoException(medicamento.getCodigoProducto());
         }
 
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(clock);
         int cantidadBuenEstado = request.cantidadBuenEstado();
 
         Lote lote = loteRepository.buscarPorNumeroLote(request.numeroLote())

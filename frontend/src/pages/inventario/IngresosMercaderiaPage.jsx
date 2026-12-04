@@ -17,88 +17,21 @@ import {
   INITIAL_MEDICAMENTO_FORM,
   validarMedicamentoForm,
 } from './medicamentoFormUtils';
+import {
+  fechaHoyISO,
+  formatearFechaHoraIngreso,
+  formatearFechaSoloDia,
+  INITIAL_INGRESO_FORM,
+  validarFormularioIngreso,
+} from './ingresosMercaderiaUtils';
 import './IngresosMercaderiaPage.css';
-
-const INITIAL_FORM = {
-  idProducto: '',
-  numeroLote: '',
-  cantidadBuenEstado: '',
-  fechaVencimiento: '',
-  cantidadFaltante: '',
-  observacionFaltantes: '',
-};
-
-function fechaHoyISO() {
-  const hoy = new Date();
-  const offset = hoy.getTimezoneOffset();
-  return new Date(hoy.getTime() - offset * 60000).toISOString().slice(0, 10);
-}
-
-function validarFormulario(form, { requerirProducto = true } = {}) {
-  const errors = {};
-
-  if (requerirProducto && !form.idProducto) {
-    errors.idProducto = 'Seleccione un medicamento activo.';
-  }
-
-  const numeroLote = form.numeroLote.trim();
-  if (!numeroLote) {
-    errors.numeroLote = 'El número de lote es obligatorio.';
-  } else if (numeroLote.length > 50) {
-    errors.numeroLote = 'Máximo 50 caracteres.';
-  }
-
-  const cantidad = Number(form.cantidadBuenEstado);
-  if (form.cantidadBuenEstado === '' || !Number.isInteger(cantidad) || cantidad <= 0) {
-    errors.cantidadBuenEstado = 'Ingrese una cantidad entera mayor a 0.';
-  }
-
-  if (!form.fechaVencimiento) {
-    errors.fechaVencimiento = 'La fecha de vencimiento es obligatoria.';
-  } else if (form.fechaVencimiento <= fechaHoyISO()) {
-    errors.fechaVencimiento = 'Debe ser posterior a la fecha actual.';
-  }
-
-  if (form.cantidadFaltante !== '') {
-    const faltante = Number(form.cantidadFaltante);
-    if (!Number.isInteger(faltante) || faltante < 0) {
-      errors.cantidadFaltante = 'Ingrese un entero mayor o igual a 0.';
-    }
-  }
-
-  if (form.observacionFaltantes.trim().length > 255) {
-    errors.observacionFaltantes = 'Máximo 255 caracteres.';
-  }
-
-  return errors;
-}
-
-function formatearFecha(valor) {
-  if (!valor) return '—';
-  const [anio, mes, dia] = String(valor).split('-');
-  if (!anio || !mes || !dia) return valor;
-  return `${dia}/${mes}/${anio}`;
-}
-
-function formatearFechaHora(valor) {
-  if (!valor) return '—';
-  const fecha = new Date(valor);
-  if (Number.isNaN(fecha.getTime())) return valor;
-  return fecha.toLocaleString('es-PE', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 export default function IngresosMercaderiaPage() {
   const [medicamentos, setMedicamentos] = useState([]);
   const [ingresos, setIngresos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState(INITIAL_FORM);
+  const [form, setForm] = useState(INITIAL_INGRESO_FORM);
   const [fieldErrors, setFieldErrors] = useState({});
   const [feedback, setFeedback] = useState(null);
 
@@ -220,7 +153,7 @@ export default function IngresosMercaderiaPage() {
   };
 
   const resetForm = () => {
-    setForm(INITIAL_FORM);
+    setForm(INITIAL_INGRESO_FORM);
     setCampoSugerencia(null);
     setFieldErrors({});
     setNuevoMedForm(INITIAL_MEDICAMENTO_FORM);
@@ -231,7 +164,7 @@ export default function IngresosMercaderiaPage() {
     event.preventDefault();
     setFeedback(null);
 
-    const errorsIngreso = validarFormulario(form, {
+    const errorsIngreso = validarFormularioIngreso(form, {
       requerirProducto: !registrandoNuevoMed,
     });
     const errorsNuevoMed = registrandoNuevoMed
@@ -674,7 +607,7 @@ export default function IngresosMercaderiaPage() {
                 <tbody>
                   {ingresos.map((ingreso) => (
                     <tr key={ingreso.idIngreso}>
-                      <td>{formatearFechaHora(ingreso.fechaRegistro)}</td>
+                      <td>{formatearFechaHoraIngreso(ingreso.fechaRegistro)}</td>
                       <td>
                         <strong>{ingreso.nombreMedicamento}</strong>
                         <div className="ingresos-subtext">{ingreso.codigoProducto}</div>
@@ -682,7 +615,7 @@ export default function IngresosMercaderiaPage() {
                       <td>
                         <code>{ingreso.numeroLote}</code>
                       </td>
-                      <td>{formatearFecha(ingreso.fechaVencimiento)}</td>
+                      <td>{formatearFechaSoloDia(ingreso.fechaVencimiento)}</td>
                       <td>{ingreso.cantidadIngresada}</td>
                       <td>
                         {ingreso.cantidadFaltante ? (

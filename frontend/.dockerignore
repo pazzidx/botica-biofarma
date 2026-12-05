@@ -1,0 +1,25 @@
+# Dependencias y artefactos de compilacion (se regeneran dentro de la imagen)
+node_modules/
+dist/
+
+# Git
+.git/
+.gitignore
+
+# Variables de entorno locales (nunca dentro de la imagen)
+.env
+.env.*
+!.env.example
+*.local
+
+# IDE y sistema operativo
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Logs, temporales y documentacion
+*.log
+*.tmp
+README.md

@@ -1,18 +1,136 @@
+# ============================================================================
+# Botica Biofarma - Stack completo
+#   sqlserver  : SQL Server 2022 (volumen persistente sqlserver_data)
+#   sql-init   : crea DB_BoticaBiofarma una sola vez si no existe
+#   backend    : Spring Boot 4 (Java 17) en http://localhost:8080
+#   frontend   : React/Vite servido por Nginx en http://localhost (proxy /api)
+#
+# Variables leidas del archivo .env (ver .env.example) o del entorno:
+#   MSSQL_SA_PASSWORD (compatibilidad: DB_PASSWORD), MSSQL_PID, JWT_SECRET,
+#   VITE_API_URL (opcional; vacio = same-origin via proxy de Nginx).
+# ============================================================================
+name: botica-biofarma
+
 services:
+  # --------------------------------------------------------------------------
+  # 1. Base de datos
+  # --------------------------------------------------------------------------
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: biofarma-sqlserver
     environment:
-      - ACCEPT_EULA=Y
-      # La contraseña de SA se lee del archivo .env (no versionado) o del entorno.
-      # Ver .env.example. Debe coincidir con SPRING_DATASOURCE_PASSWORD del backend.
-      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD en el archivo .env (use .env.example como plantilla)}
-      - MSSQL_PID=${MSSQL_PID:-Express}
+      ACCEPT_EULA: "Y"
+      # El .env existente define MSSQL_SA_PASSWORD; DB_PASSWORD queda como respaldo.
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-${DB_PASSWORD:-Biofarma2026!}}"
+      MSSQL_PID: "${MSSQL_PID:-Express}"
     ports:
       - "1433:1433"
     volumes:
       - sqlserver_data:/var/opt/mssql
+    networks:
+      - biofarma-net
+    healthcheck:
+      # $$ evita que Compose interpolue la variable: la expande /bin/sh dentro
+      # del contenedor, que es donde existe MSSQL_SA_PASSWORD.
+      test:
+        - CMD-SHELL
+        - /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # 2. Inicializacion unica de la base de datos
+  # --------------------------------------------------------------------------
+  sql-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: biofarma-sql-init
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-${DB_PASSWORD:-Biofarma2026!}}"
+    volumes:
+      - ./database:/database:ro
+    networks:
+      - biofarma-net
+    # La imagen arranca sqlservr por defecto; se reemplaza el entrypoint para
+    # poder ejecutar sqlcmd y terminar (contenedor de un solo uso).
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        DB_EXISTS=$$(/opt/mssql-tools18/bin/sqlcmd -C -S sqlserver -U sa -P "$$MSSQL_SA_PASSWORD" \
+          -h -1 -W -Q "SET NOCOUNT ON; SELECT CASE WHEN DB_ID(N'DB_BoticaBiofarma') IS NULL THEN 0 ELSE 1 END" \
+          | tr -d '[:space:]')
+        if [ "$$DB_EXISTS" = "0" ]; then
+          echo ">> DB_BoticaBiofarma no existe: ejecutando /database/01_db_boticabiofarma_completa.sql"
+          /opt/mssql-tools18/bin/sqlcmd -C -S sqlserver -U sa -P "$$MSSQL_SA_PASSWORD" \
+            -b -i /database/01_db_boticabiofarma_completa.sql
+          echo ">> Inicializacion completada."
+        else
+          echo ">> DB_BoticaBiofarma ya existe: se omite la inicializacion."
+        fi
+    restart: "no"
+
+  # --------------------------------------------------------------------------
+  # 3. API Spring Boot
+  # --------------------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+    container_name: biofarma-backend
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      sql-init:
+        condition: service_completed_successfully
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:sqlserver://sqlserver:1433;databaseName=DB_BoticaBiofarma;encrypt=true;trustServerCertificate=true"
+      SPRING_DATASOURCE_USERNAME: sa
+      SPRING_DATASOURCE_PASSWORD: "${MSSQL_SA_PASSWORD:-${DB_PASSWORD:-Biofarma2026!}}"
+      JWT_SECRET: "${JWT_SECRET:-BiofarmaClaveSecretaJWT2026Segura32Chars!}"
+    ports:
+      - "8080:8080"
+    networks:
+      - biofarma-net
+    healthcheck:
+      # Comprueba solo el puerto (wget fallaria por el 401 de Spring Security
+      # y no hay Actuator). BusyBox nc de Alpine soporta -z.
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # 4. Frontend Nginx (bundle estatico + proxy /api -> backend)
+  # --------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Same-origin por defecto: baseURL "/" + "/api/v1/..." -> peticion a /api/v1/...
+        # que Nginx proxya al backend (sin CORS). No usar "" (ver frontend/Dockerfile).
+        # En Render Static Site se define la URL absoluta de la API.
+        VITE_API_URL: "${VITE_API_URL:-/}"
+    container_name: biofarma-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+    networks:
+      - biofarma-net
+    restart: unless-stopped
+
+networks:
+  biofarma-net:
+    driver: bridge
 
 volumes:
   sqlserver_data:

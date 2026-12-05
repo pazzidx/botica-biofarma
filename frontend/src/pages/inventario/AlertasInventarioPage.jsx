@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  Bell,
   CalendarClock,
   CheckCircle2,
   PackageMinus,
+  Plus,
   RefreshCw,
   ShieldAlert,
 } from 'lucide-react';
@@ -102,17 +104,23 @@ export default function AlertasInventarioPage() {
   return (
     <div className="alertas-page">
       <header className="alertas-header">
-        <div>
-          <span className="alertas-eyebrow">Épica 02 · HU-07</span>
-          <h1 className="alertas-title">Alertas Preventivas de Inventario</h1>
-          <p className="alertas-subtitle">
-            Monitoreo de medicamentos en stock mínimo y lotes vencidos o próximos a vencer (30, 15 y 7 días).
-          </p>
+        <div className="alertas-brand">
+          <div className="alertas-brand-badge" aria-hidden="true">
+            <Bell size={24} strokeWidth={2} />
+          </div>
+          <div className="alertas-brand-copy">
+            <span className="alertas-eyebrow">Épica 02 · HU-07</span>
+            <h1 className="alertas-title">Alertas Preventivas de Inventario</h1>
+            <p className="alertas-subtitle">
+              Monitoreo de medicamentos en stock mínimo y lotes vencidos o próximos a vencer (30, 15 y 7 días).
+            </p>
+          </div>
         </div>
 
         <div className="alertas-header-actions">
           <Link to="/ingresos" className="alertas-secondary-link">
-            Registrar ingreso
+            <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+            <span>Registrar ingreso</span>
           </Link>
           <button
             type="button"
@@ -218,7 +226,7 @@ export default function AlertasInventarioPage() {
             <section className="alerta-panel">
               <div className="alerta-panel-head">
                 <h2>
-                  <PackageMinus size={18} /> Alertas de Reposición por Stock Mínimo ({alertasStock.length})
+                  <PackageMinus size={18} strokeWidth={2} /> Alertas de Reposición por Stock Mínimo ({alertasStock.length})
                 </h2>
               </div>
               <div className="alerta-table-scroll">
@@ -253,7 +261,8 @@ export default function AlertasInventarioPage() {
                               item.agotado ? 'nivel-vencido' : 'nivel-15'
                             }`}
                           >
-                            {item.agotado ? 'Agotado' : 'Stock bajo'}
+                            <AlertTriangle size={13} aria-hidden="true" />
+                            <span>{item.agotado ? 'Agotado' : 'Stock bajo'}</span>
                           </span>
                         </td>
                         <td className="motivo-cell">{item.motivo}</td>
@@ -269,7 +278,7 @@ export default function AlertasInventarioPage() {
             <section className="alerta-panel">
               <div className="alerta-panel-head">
                 <h2>
-                  <CalendarClock size={18} /> Alertas de Vencimiento de Lotes ({vencimientosFiltrados.length})
+                  <CalendarClock size={18} strokeWidth={2} /> Alertas de Vencimiento de Lotes ({vencimientosFiltrados.length})
                 </h2>
               </div>
               <div className="alerta-table-scroll">
@@ -306,7 +315,10 @@ export default function AlertasInventarioPage() {
                             <strong>{item.cantidadActual} unid.</strong>
                           </td>
                           <td>
-                            <span className={`nivel-pill ${badge.clase}`}>{badge.texto}</span>
+                            <span className={`nivel-pill ${badge.clase}`}>
+                              <CalendarClock size={13} aria-hidden="true" />
+                              <span>{badge.texto}</span>
+                            </span>
                           </td>
                           <td className="motivo-cell">{item.motivo}</td>
                         </tr>

@@ -513,3 +513,392 @@
   opacity: 0.48;
   cursor: not-allowed;
 }
+
+/* ============================================================================
+ * REDISEÑO CORPORATIVO — CATÁLOGO DE MEDICAMENTOS (scoped a .catalogo-shell)
+ * ============================================================================ */
+.catalogo-shell {
+  max-width: 1380px;
+  padding: 18px 22px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  font-family: var(--bf-sans);
+}
+
+.catalogo-shell .catalogo-header {
+  margin-bottom: 0;
+  padding: 16px 24px;
+  border-radius: 18px;
+  border: 1px solid #e4e7f4;
+  box-shadow: 0 8px 24px rgba(25, 27, 61, 0.05);
+  background: #ffffff;
+}
+
+.catalogo-shell .brand-block {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.catalogo-shell .brand-badge {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #2d51b8 0%, #1d358c 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(29, 53, 140, 0.28);
+  flex-shrink: 0;
+}
+
+.catalogo-shell .brand-copy {
+  padding-left: 14px;
+  border-left: 3px solid var(--bf-corp-red, #e60026);
+}
+
+.catalogo-shell .brand-eyebrow {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--bf-corp-action, #2945a5);
+}
+
+.catalogo-shell .catalogo-header h1 {
+  margin: 2px 0 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--bf-corp-ink, #191b3d);
+}
+
+.catalogo-shell .header-stats {
+  display: flex;
+  gap: 12px;
+}
+
+.catalogo-shell .stat-chip {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-width: 170px;
+  padding: 11px 18px;
+  border-radius: 14px;
+  background: #f6f8fd;
+  border: 1px solid #dfe4f5;
+}
+
+.catalogo-shell .stat-chip--active {
+  background: #f2f6ff;
+  border-color: #d3dffc;
+}
+
+.catalogo-shell .stat-chip-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  border: 1px solid #dfe4f5;
+  color: var(--bf-corp-indigo, #241c42);
+  flex-shrink: 0;
+}
+
+.catalogo-shell .stat-chip-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.catalogo-shell .stat-chip span {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--bf-corp-muted, #62677f);
+}
+
+.catalogo-shell .stat-chip strong {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--bf-corp-ink, #191b3d);
+  font-variant-numeric: tabular-nums;
+}
+
+.catalogo-shell .stat-chip--active strong {
+  color: var(--bf-corp-ink, #191b3d);
+}
+
+.catalogo-shell .catalogo-grid {
+  gap: 15px;
+}
+
+.catalogo-shell .panel-card {
+  background: #ffffff;
+  border: 1px solid #e4e7f4;
+  border-radius: 18px;
+  padding: 18px 22px 16px;
+  box-shadow: 0 10px 28px rgba(25, 27, 61, 0.06);
+}
+
+.catalogo-shell .panel-header {
+  color: var(--bf-corp-indigo, #241c42);
+}
+
+.catalogo-shell .panel-header h2 {
+  font-weight: 800;
+  color: var(--bf-corp-ink, #191b3d);
+}
+
+.catalogo-shell .form-group label {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.catalogo-shell .form-group input {
+  border: 1.3px solid #d5d9e8;
+  background: #f8f9fd;
+}
+
+.catalogo-shell .form-group input:focus {
+  border-color: var(--bf-corp-action, #2945a5);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(41, 69, 165, 0.1);
+}
+
+.catalogo-shell .btn-primary {
+  background: linear-gradient(135deg, #2d51b8 0%, #1d358c 100%);
+  box-shadow: 0 6px 16px rgba(29, 53, 140, 0.25);
+}
+
+.catalogo-shell .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #2d51b8 0%, #1d358c 100%);
+  filter: brightness(1.05);
+}
+
+.catalogo-shell .list-toolbar {
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.catalogo-shell .search-box {
+  height: 42px;
+  padding: 0 14px;
+  border: 1.4px solid #4867cf;
+  border-radius: 11px;
+  background: #ffffff;
+  color: var(--bf-corp-action, #2945a5);
+}
+
+.catalogo-shell .search-box:focus-within {
+  box-shadow: 0 0 0 4px rgba(41, 69, 165, 0.12);
+}
+
+.catalogo-shell .search-box input {
+  font-size: 0.9rem;
+}
+
+.catalogo-shell .filter-toggle {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--bf-corp-ink, #191b3d);
+}
+
+.catalogo-shell .filter-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--bf-corp-action, #2945a5);
+}
+
+.catalogo-shell .btn-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 17px;
+  border: 1px solid #cdd9f8;
+  border-radius: 11px;
+  background: #eef3fe;
+  color: var(--bf-corp-action, #2945a5);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.catalogo-shell .btn-refresh:hover {
+  background: var(--bf-corp-action, #2945a5);
+  color: #ffffff;
+}
+
+.catalogo-shell .table-scroll {
+  border-radius: 12px 12px 0 0;
+}
+
+.catalogo-shell .catalogo-table {
+  font-size: 0.86rem;
+}
+
+.catalogo-shell .catalogo-table thead {
+  background: linear-gradient(95deg, #211c48 0%, #2a2868 55%, #343474 100%);
+}
+
+.catalogo-shell .catalogo-table th {
+  padding: 12px 12px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.94);
+  background: transparent;
+  border-bottom: none;
+  white-space: nowrap;
+}
+
+.catalogo-shell .catalogo-table th:first-child {
+  border-radius: 11px 0 0 0;
+}
+
+.catalogo-shell .catalogo-table th:last-child {
+  border-radius: 0 11px 0 0;
+}
+
+.catalogo-shell .catalogo-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #eef0f8;
+  vertical-align: middle;
+  color: var(--bf-corp-ink, #191b3d);
+}
+
+.catalogo-shell .catalogo-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.catalogo-shell .catalogo-table tbody tr:hover {
+  background: transparent;
+}
+
+.catalogo-shell .catalogo-table tbody tr:hover td {
+  background: #f8fafe;
+}
+
+.catalogo-shell .cat-code {
+  font-family: var(--bf-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--bf-corp-ink, #191b3d);
+}
+
+.catalogo-shell .med-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.catalogo-shell .med-main-copy strong {
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.catalogo-shell .subtext {
+  font-size: 0.76rem;
+  color: var(--bf-corp-muted, #62677f);
+}
+
+.catalogo-shell .cat-price,
+.catalogo-shell .cat-min {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.catalogo-shell .badge {
+  padding: 4px 10px;
+  font-size: 0.73rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.catalogo-shell .badge--ok {
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+.catalogo-shell .badge--off {
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.catalogo-shell .badge--warn {
+  margin-top: 0;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  flex-shrink: 0;
+}
+
+.catalogo-shell .btn-action {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #cdd9f8;
+  border-radius: 9px;
+  background: #eef3fe;
+  color: var(--bf-corp-action, #2945a5);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.catalogo-shell .btn-action:hover {
+  background: var(--bf-corp-action, #2945a5);
+  color: #ffffff;
+}
+
+.catalogo-shell .btn-action--danger {
+  border-color: #fbc9cf;
+  background: #fff3f4;
+  color: var(--bf-corp-red, #e60026);
+}
+
+.catalogo-shell .btn-action--danger:hover {
+  background: var(--bf-corp-red, #e60026);
+  border-color: var(--bf-corp-red, #e60026);
+  color: #ffffff;
+}
+
+.catalogo-shell .catalogo-pagination {
+  border-top: 1px solid #eef0f8;
+  padding: 14px 4px 2px;
+}
+
+.catalogo-shell .catalogo-page-btn {
+  border: 1px solid #d5d9e8;
+  border-radius: 9px;
+}
+
+.catalogo-shell .catalogo-page-btn:hover:not(:disabled):not(.is-active) {
+  background: #eef3fe;
+  border-color: var(--bf-corp-action, #2945a5);
+  color: var(--bf-corp-action, #2945a5);
+}
+
+.catalogo-shell .catalogo-page-btn.is-active {
+  background: linear-gradient(135deg, #2d51b8 0%, #1d358c 100%);
+  border-color: #1d358c;
+  box-shadow: 0 4px 10px rgba(29, 53, 140, 0.24);
+}
+
+@media (max-width: 680px) {
+  .catalogo-shell {
+    padding: 14px 14px 28px;
+  }
+
+  .catalogo-shell .med-main-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -2,10 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
   FileWarning,
+  Keyboard,
+  Layers,
+  Package,
   PackageX,
   Search,
   X,
+  XCircle,
 } from 'lucide-react';
 import { buscarDisponibilidadMedicamentos } from '../../api/medicamentosApi';
 import {
@@ -208,9 +213,9 @@ export default function ConsultaStockPage() {
       <header className="consulta-header">
         <div className="consulta-brand">
           <div className="consulta-badge" aria-hidden="true">
-            <Search size={24} />
+            <Search size={24} strokeWidth={2} />
           </div>
-          <div>
+          <div className="consulta-brand-copy">
             <span className="consulta-eyebrow">Botica Biofarma · Atención en Mostrador</span>
             <h1>Consulta de Disponibilidad y Stock</h1>
             <p className="consulta-subtitle">
@@ -222,16 +227,31 @@ export default function ConsultaStockPage() {
         {haBuscado && !requestError && (
           <div className="consulta-stats" aria-label="Resumen de resultados">
             <div className="consulta-stat-chip">
-              <span>Coincidencias</span>
-              <strong>{resultados.length}</strong>
+              <div className="consulta-stat-icon is-indigo" aria-hidden="true">
+                <Layers size={19} strokeWidth={2} />
+              </div>
+              <div className="consulta-stat-meta">
+                <span>Coincidencias</span>
+                <strong>{resultados.length}</strong>
+              </div>
             </div>
             <div className="consulta-stat-chip is-disponible">
-              <span>Disponibles</span>
-              <strong>{totalDisponibles}</strong>
+              <div className="consulta-stat-icon is-green" aria-hidden="true">
+                <CheckCircle2 size={19} strokeWidth={2} />
+              </div>
+              <div className="consulta-stat-meta">
+                <span>Disponibles</span>
+                <strong>{totalDisponibles}</strong>
+              </div>
             </div>
             <div className="consulta-stat-chip is-agotado">
-              <span>Agotados</span>
-              <strong>{totalAgotados}</strong>
+              <div className="consulta-stat-icon is-red" aria-hidden="true">
+                <XCircle size={19} strokeWidth={2} />
+              </div>
+              <div className="consulta-stat-meta">
+                <span>Agotados</span>
+                <strong>{totalAgotados}</strong>
+              </div>
             </div>
           </div>
         )}
@@ -270,7 +290,8 @@ export default function ConsultaStockPage() {
           </div>
 
           <button type="submit" className="consulta-submit-btn" disabled={loading}>
-            {loading ? 'Buscando...' : 'Buscar'}
+            <Search size={16} strokeWidth={2.2} aria-hidden="true" />
+            <span>{loading ? 'Buscando...' : 'Buscar'}</span>
           </button>
         </form>
 
@@ -282,12 +303,18 @@ export default function ConsultaStockPage() {
             </span>
           ) : (
             <span id="busqueda-ayuda" className="consulta-help-msg">
-              Atajo rápido: presione <kbd>/</kbd> o <kbd>Ctrl</kbd>+<kbd>K</kbd> para enfocar el buscador.
+              <Keyboard size={15} className="consulta-meta-icon" aria-hidden="true" />
+              <span>
+                Atajo rápido: presione <kbd>/</kbd> o <kbd>Ctrl</kbd> + <kbd>K</kbd> para enfocar el buscador.
+              </span>
             </span>
           )}
 
           {tiempoRespuestaMs !== null && haBuscado && !loading && !requestError && (
-            <span className="consulta-latency">Consulta en {tiempoRespuestaMs} ms</span>
+            <span className="consulta-latency">
+              <Clock size={14} aria-hidden="true" />
+              <span>Consulta en {tiempoRespuestaMs} ms</span>
+            </span>
           )}
         </div>
       </section>
@@ -326,6 +353,16 @@ export default function ConsultaStockPage() {
 
       {!loading && !requestError && resultados.length > 0 && (
         <section className="consulta-results-card" aria-label="Resultados de disponibilidad">
+          <div className="consulta-results-header">
+            <div className="consulta-results-title-wrap">
+              <Package size={19} strokeWidth={2} aria-hidden="true" />
+              <h2>Resultados de búsqueda</h2>
+            </div>
+            <span className="consulta-results-count">
+              {resultados.length} {resultados.length === 1 ? 'medicamento' : 'medicamentos'}
+            </span>
+          </div>
+
           <div className="consulta-table-scroll">
             <table className="consulta-table">
               <thead>

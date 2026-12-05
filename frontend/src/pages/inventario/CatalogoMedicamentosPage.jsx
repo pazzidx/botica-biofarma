@@ -3,8 +3,10 @@ import {
   AlertCircle,
   Ban,
   CheckCircle2,
+  ClipboardList,
   Edit3,
-  FileWarning,
+  FileText,
+  Layers,
   Pill,
   RefreshCw,
   Search,
@@ -166,22 +168,32 @@ export default function CatalogoMedicamentosPage() {
     <div className="catalogo-shell">
       <header className="catalogo-header">
         <div className="brand-block">
-          <div className="brand-badge">
-            <Pill size={24} />
+          <div className="brand-badge" aria-hidden="true">
+            <Pill size={24} strokeWidth={2} />
           </div>
-          <div>
+          <div className="brand-copy">
             <span className="brand-eyebrow">Botica Biofarma · HU-04</span>
             <h1>Catálogo de Medicamentos</h1>
           </div>
         </div>
         <div className="header-stats">
           <div className="stat-chip">
-            <span>Total registrados</span>
-            <strong>{medicamentos.length}</strong>
+            <div className="stat-chip-icon" aria-hidden="true">
+              <ClipboardList size={20} strokeWidth={2} />
+            </div>
+            <div className="stat-chip-meta">
+              <span>Total registrados</span>
+              <strong>{medicamentos.length}</strong>
+            </div>
           </div>
           <div className="stat-chip stat-chip--active">
-            <span>Activos</span>
-            <strong>{totalActivos}</strong>
+            <div className="stat-chip-icon" aria-hidden="true">
+              <Layers size={20} strokeWidth={2} />
+            </div>
+            <div className="stat-chip-meta">
+              <span>Activos</span>
+              <strong>{totalActivos}</strong>
+            </div>
           </div>
         </div>
       </header>
@@ -362,11 +374,12 @@ export default function CatalogoMedicamentosPage() {
 
             <button
               type="button"
-              className="btn-icon"
+              className="btn-refresh"
               onClick={cargarCatalogo}
               title="Actualizar lista"
             >
-              <RefreshCw size={16} />
+              <RefreshCw size={15} aria-hidden="true" />
+              <span>Actualizar</span>
             </button>
           </div>
 
@@ -392,25 +405,30 @@ export default function CatalogoMedicamentosPage() {
                   {medicamentosPaginados.map((med) => (
                     <tr key={med.idProducto} className={!med.activo ? 'row-inactive' : ''}>
                       <td>
-                        <code>{med.codigoProducto}</code>
+                        <code className="cat-code">{med.codigoProducto}</code>
                       </td>
                       <td>
-                        <strong>{med.nombreComercial}</strong>
-                        <div className="subtext">
-                          {med.principioActivo}
-                          {med.laboratorio ? ` · ${med.laboratorio}` : ''}
+                        <div className="med-main-row">
+                          <div className="med-main-copy">
+                            <strong>{med.nombreComercial}</strong>
+                            <div className="subtext">
+                              {med.principioActivo}
+                              {med.laboratorio ? ` · ${med.laboratorio}` : ''}
+                            </div>
+                          </div>
+                          {med.requiereReceta && (
+                            <span className="badge badge--warn">
+                              <FileText size={12} aria-hidden="true" /> Receta retenida
+                            </span>
+                          )}
                         </div>
-                        {med.requiereReceta && (
-                          <span className="badge badge--warn">
-                            <FileWarning size={12} /> Receta retenida
-                          </span>
-                        )}
                       </td>
                       <td>{med.presentacion}</td>
-                      <td>S/ {Number(med.precioVenta).toFixed(2)}</td>
-                      <td>{med.stockMinimo}</td>
+                      <td className="cat-price">S/ {Number(med.precioVenta).toFixed(2)}</td>
+                      <td className="cat-min">{med.stockMinimo}</td>
                       <td>
                         <span className={`badge ${med.activo ? 'badge--ok' : 'badge--off'}`}>
+                          {med.activo && <CheckCircle2 size={12} aria-hidden="true" />}
                           {med.activo ? 'Activo' : 'Inactivo'}
                         </span>
                       </td>

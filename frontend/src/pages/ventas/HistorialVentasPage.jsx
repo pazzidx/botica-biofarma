@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  Calendar,
+  CheckCircle2,
   Eye,
+  Layers,
   Lock,
   Printer,
   Receipt,
   RefreshCw,
   Search,
   ShieldCheck,
+  User,
+  Users,
   X,
 } from 'lucide-react';
 import { listarHistorialVentas, obtenerDetalleVenta, obtenerTicketVenta } from '../../api/ventasApi';
@@ -144,9 +149,9 @@ export default function HistorialVentasPage() {
       <header className="ventas-header">
         <div className="ventas-brand-block">
           <div className="ventas-brand-badge" aria-hidden="true">
-            <Receipt size={24} />
+            <Receipt size={24} strokeWidth={2} />
           </div>
-          <div>
+          <div className="ventas-brand-copy">
             <span className="ventas-eyebrow">
               {esAdministradora ? 'Supervisión Administrativa' : 'Privacidad entre Turnos'}
             </span>
@@ -163,14 +168,40 @@ export default function HistorialVentasPage() {
 
         <div className="ventas-stats">
           <div className="ventas-stat-chip">
-            <span className="ventas-stat-label">Operaciones</span>
-            <strong className="ventas-stat-value">{ventasFiltradas.length}</strong>
+            <div className="ventas-stat-icon is-indigo" aria-hidden="true">
+              <Layers size={19} strokeWidth={2} />
+            </div>
+            <div className="ventas-stat-meta">
+              <span className="ventas-stat-label">Operaciones</span>
+              <strong className="ventas-stat-value">{ventasFiltradas.length}</strong>
+            </div>
           </div>
-          <div className="ventas-stat-chip">
-            <span className="ventas-stat-label">Total mostrado</span>
-            <strong className="ventas-stat-value">{formatearMoneda(totalAcumulado)}</strong>
+          <div className="ventas-stat-chip is-total">
+            <div className="ventas-stat-icon is-green" aria-hidden="true">
+              <Receipt size={19} strokeWidth={2} />
+            </div>
+            <div className="ventas-stat-meta">
+              <span className="ventas-stat-label">Total mostrado</span>
+              <strong className="ventas-stat-value">{formatearMoneda(totalAcumulado)}</strong>
+            </div>
           </div>
         </div>
+
+        <svg
+          className="ventas-header-curve"
+          viewBox="0 0 180 76"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M26 76 C88 68, 140 46, 180 12 L180 76 Z" fill="#E60026" />
+          <path
+            d="M22 76 C86 67, 138 44, 180 8"
+            fill="none"
+            stroke="#FFDC00"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+          />
+        </svg>
       </header>
 
       <section
@@ -234,21 +265,27 @@ export default function HistorialVentasPage() {
             />
           </div>
           {esAdministradora && (
-            <select
-              className="ventas-user-filter"
-              aria-label="Filtrar por trabajador responsable"
-              value={filtroUsuarioId}
-              onChange={handleFiltroUsuarioChange}
-              disabled={loading}
-            >
-              <option value="">Todos los trabajadores</option>
-              {usuariosFiltro.map((u) => (
-                <option key={u.idUsuario} value={String(u.idUsuario)}>
-                  {u.nombres} {u.apellidos} ({u.codigoUsuario})
-                  {u.activo ? '' : ' · Inactivo'}
-                </option>
-              ))}
-            </select>
+            <>
+              <div className="ventas-toolbar-sep" aria-hidden="true" />
+              <div className="ventas-user-filter-wrap">
+                <Users size={16} className="ventas-filter-icon" aria-hidden="true" />
+                <select
+                  className="ventas-user-filter"
+                  aria-label="Filtrar por trabajador responsable"
+                  value={filtroUsuarioId}
+                  onChange={handleFiltroUsuarioChange}
+                  disabled={loading}
+                >
+                  <option value="">Todos los trabajadores</option>
+                  {usuariosFiltro.map((u) => (
+                    <option key={u.idUsuario} value={String(u.idUsuario)}>
+                      {u.nombres} {u.apellidos} ({u.codigoUsuario})
+                      {u.activo ? '' : ' · Inactivo'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
           )}
           <button
             type="button"
@@ -287,19 +324,32 @@ export default function HistorialVentasPage() {
                     <td>
                       <code className="ticket-code">{venta.numeroTicket}</code>
                     </td>
-                    <td>{formatearFechaHoraCorta(venta.fechaVenta)}</td>
+                    <td>
+                      <span className="fecha-cell">
+                        <Calendar size={14} aria-hidden="true" />
+                        <span>{formatearFechaHoraCorta(venta.fechaVenta)}</span>
+                      </span>
+                    </td>
                     {esAdministradora && (
                       <td>
-                        <div className="worker-cell">
-                          <strong>{venta.nombreUsuario}</strong>
-                          <span>{venta.codigoUsuario}</span>
+                        <div className="worker-row">
+                          <span className="worker-avatar" aria-hidden="true">
+                            <User size={15} strokeWidth={2} />
+                          </span>
+                          <div className="worker-cell">
+                            <strong>{venta.nombreUsuario}</strong>
+                            <span>{venta.codigoUsuario}</span>
+                          </div>
                         </div>
                       </td>
                     )}
-                    <td>{venta.cantidadItems}</td>
+                    <td className="items-cell">{venta.cantidadItems}</td>
                     <td className="amount-cell">{formatearMoneda(venta.total)}</td>
                     <td>
-                      <span className="estado-badge">{venta.estado}</span>
+                      <span className="estado-badge">
+                        <CheckCircle2 size={13} strokeWidth={2.3} aria-hidden="true" />
+                        <span>{venta.estado}</span>
+                      </span>
                     </td>
                     <td className="col-actions">
                       <div className="ventas-actions-group">

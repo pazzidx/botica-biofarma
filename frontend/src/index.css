@@ -40,6 +40,20 @@
   --bf-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --bf-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 
+  /* Identidad corporativa unificada (Login + Dashboard + Layout) */
+  --bf-corp-indigo: #241c42;
+  --bf-corp-night: #151638;
+  --bf-corp-violet: #35336e;
+  --bf-corp-action: #2945a5;
+  --bf-corp-red: #e60026;
+  --bf-corp-red-deep: #b80025;
+  --bf-corp-yellow: #ffdc00;
+  --bf-corp-bg: #f4f5fa;
+  --bf-corp-ink: #191b3d;
+  --bf-corp-muted: #62677f;
+  --bf-corp-success: #16a34a;
+  --bf-corp-amber: #f59e0b;
+
   font-family: var(--bf-sans);
   color: var(--bf-text);
   background-color: var(--bf-bg);
@@ -113,5 +127,65 @@ textarea:focus-visible {
   }
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* ============================================================================
+ * DETALLE CORPORATIVO ROJO + AMARILLO EN ENCABEZADOS DE MÓDULOS
+ * ============================================================================ */
+.consulta-header,
+.ventas-header,
+.ingresos-header,
+.alertas-header,
+.catalogo-header,
+.pos-hero-header {
+  position: relative;
+  overflow: hidden;
+}
+
+.consulta-header::after,
+.ventas-header::after,
+.ingresos-header::after,
+.alertas-header::after,
+.catalogo-header::after,
+.pos-hero-header::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 270px;
+  height: 118px;
+  pointer-events: none;
+  z-index: 1;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 118' preserveAspectRatio='none'%3E%3Cpath d='M0 118 C92 112 196 84 270 24 L270 118 Z' fill='%23E60026'/%3E%3Cpath d='M0 114 C92 108 196 80 270 20' fill='none' stroke='%23FFDC00' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.consulta-header > *,
+.ventas-header > *:not(svg),
+.ingresos-header > *,
+.alertas-header > *,
+.catalogo-header > *,
+.pos-hero-header > *:not(svg) {
+  position: relative;
+  z-index: 2;
+}
+
+/* Se reemplazan las curvas SVG anteriores por la versión unificada y más amplia */
+.ventas-header-curve,
+.pos-hero-curve {
+  display: none !important;
+}
+
+@media (max-width: 720px) {
+  .consulta-header::after,
+  .ventas-header::after,
+  .ingresos-header::after,
+  .alertas-header::after,
+  .catalogo-header::after,
+  .pos-hero-header::after {
+    width: 150px;
+    height: 70px;
   }
 }

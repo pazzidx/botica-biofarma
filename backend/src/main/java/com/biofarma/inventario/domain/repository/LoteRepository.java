@@ -28,5 +28,11 @@ public interface LoteRepository {
      */
     List<Lote> listarVigentesFefo(Integer idProducto, LocalDate fechaReferencia);
 
+    /**
+     * Lista todos los lotes con stock positivo ordenados por fecha de vencimiento ascendente (FEFO)
+     * para la vista de Control por Lotes (HU-06).
+     */
+    List<Lote> listarConStockOrdenadosFefo();
+
     Map<Integer, Long> obtenerStockVigente(List<Integer> idsProductos, LocalDate fechaReferencia);
 }

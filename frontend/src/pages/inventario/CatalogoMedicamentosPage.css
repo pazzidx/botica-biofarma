@@ -455,3 +455,61 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.catalogo-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 4px 2px;
+  margin-top: 12px;
+  border-top: 1px solid var(--bf-border);
+}
+
+.catalogo-pagination-info {
+  font-size: 0.86rem;
+  color: var(--bf-muted);
+  font-weight: 500;
+}
+
+.catalogo-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.catalogo-page-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--bf-border);
+  border-radius: 8px;
+  background: var(--bf-surface);
+  color: var(--bf-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.catalogo-page-btn.is-number {
+  min-width: 34px;
+  padding: 6px 10px;
+}
+
+.catalogo-page-btn:hover:not(:disabled):not(.is-active) {
+  background: var(--bf-surface-muted);
+  border-color: var(--bf-primary);
+  color: var(--bf-primary);
+}
+
+.catalogo-page-btn.is-active {
+  background: var(--bf-primary);
+  border-color: var(--bf-primary);
+  color: #ffffff;
+}
+
+.catalogo-page-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}

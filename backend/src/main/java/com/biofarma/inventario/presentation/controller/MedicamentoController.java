@@ -58,6 +58,9 @@ public class MedicamentoController {
             @RequestParam(name = "termino", required = false) String termino,
             @RequestParam(name = "limite", required = false) Integer limite
     ) {
+        if (termino == null) {
+            return ResponseEntity.ok(consultarDisponibilidadMedicamentosUseCase.listarActivos());
+        }
         return ResponseEntity.ok(consultarDisponibilidadMedicamentosUseCase.ejecutar(termino, limite));
     }
 

@@ -2,6 +2,7 @@ package com.biofarma.inventario.presentation.controller;
 
 import com.biofarma.inventario.application.dto.IngresoInventarioResponse;
 import com.biofarma.inventario.application.dto.RegistrarIngresoRequest;
+import com.biofarma.inventario.application.dto.ResumenIngresosHoyResponse;
 import com.biofarma.inventario.application.usecase.ListarIngresosInventarioUseCase;
 import com.biofarma.inventario.application.usecase.RegistrarIngresoMercaderiaUseCase;
 import jakarta.validation.Valid;
@@ -17,10 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controlador REST delgado para el registro y consulta de ingresos de mercadería
- * (HU-06). Accesible para ADMINISTRADORA y TRABAJADORA.
+ * (HU-06). Accesible para ADMINISTRADORA y TRABAJADORA (alta de nuevo medicamento
+ * restringida a ADMINISTRADORA en el caso de uso).
  */
 @RestController
-@RequestMapping("/api/v1/inventario/ingresos")
+@RequestMapping({"/api/v1/inventario/ingresos", "/api/v1/ingresos"})
 @PreAuthorize("hasAnyRole('ADMINISTRADORA', 'TRABAJADORA')")
 public class IngresoInventarioController {
 
@@ -46,5 +48,10 @@ public class IngresoInventarioController {
     @GetMapping
     public ResponseEntity<List<IngresoInventarioResponse>> listar() {
         return ResponseEntity.ok(listarIngresosInventarioUseCase.ejecutar());
+    }
+
+    @GetMapping("/resumen-hoy")
+    public ResponseEntity<ResumenIngresosHoyResponse> obtenerResumenHoy() {
+        return ResponseEntity.ok(listarIngresosInventarioUseCase.obtenerResumenHoy());
     }
 }

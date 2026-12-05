@@ -11,11 +11,13 @@ import static org.mockito.Mockito.when;
 
 import com.biofarma.inventario.application.dto.IngresoInventarioResponse;
 import com.biofarma.inventario.application.dto.RegistrarIngresoRequest;
+import com.biofarma.inventario.application.dto.RegistrarMedicamentoRequest;
 import com.biofarma.inventario.application.mapper.IngresoInventarioMapper;
 import com.biofarma.inventario.domain.exception.DatosIngresoInvalidosException;
 import com.biofarma.inventario.domain.exception.LoteDuplicadoException;
 import com.biofarma.inventario.domain.exception.MedicamentoInactivoException;
 import com.biofarma.inventario.domain.exception.MedicamentoNoEncontradoException;
+import com.biofarma.inventario.domain.exception.OperacionNoPermitidaException;
 import com.biofarma.inventario.domain.model.AuthenticatedUser;
 import com.biofarma.inventario.domain.model.IngresoInventario;
 import com.biofarma.inventario.domain.model.Lote;
@@ -171,12 +173,13 @@ class RegistrarIngresoMercaderiaUseCaseTest {
     }
 
     @Test
-    void ca03_deberiaAcumularCantidadEnUnLoteExistenteDelMismoMedicamento() {
+    void ca03_deberiaAcumularCantidadEnUnLoteExistenteDelMismoMedicamentoYMismaFecha() {
+        LocalDate fechaValida = LocalDate.now().plusMonths(8);
         when(authenticatedUserProvider.obtenerUsuarioAutenticado())
                 .thenReturn(new AuthenticatedUser(7, "admin", RolNombre.ADMINISTRADORA));
         when(medicamentoRepository.findById(1)).thenReturn(Optional.of(medicamento(true)));
         when(loteRepository.buscarPorNumeroLote("LOT-2027-A"))
-                .thenReturn(Optional.of(loteExistente(1, LocalDate.now().plusMonths(6), 100, 80)));
+                .thenReturn(Optional.of(loteExistente(1, fechaValida, 100, 80)));
         when(loteRepository.save(any(Lote.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(ingresoInventarioRepository.save(any(IngresoInventario.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -187,8 +190,114 @@ class RegistrarIngresoMercaderiaUseCaseTest {
 
         ArgumentCaptor<Lote> captor = ArgumentCaptor.forClass(Lote.class);
         verify(loteRepository).save(captor.capture());
-        assertEquals(100, captor.getValue().getCantidadInicial());
+        assertEquals(105, captor.getValue().getCantidadInicial());
         assertEquals(85, captor.getValue().getCantidadActual());
+    }
+
+    @Test
+    void deberiaRechazarMismoNumeroDeLoteConFechaDeVencimientoDistinta() {
+        when(authenticatedUserProvider.obtenerUsuarioAutenticado())
+                .thenReturn(new AuthenticatedUser(7, "admin", RolNombre.ADMINISTRADORA));
+        when(medicamentoRepository.findById(1)).thenReturn(Optional.of(medicamento(true)));
+        when(loteRepository.buscarPorNumeroLote("LOT-2027-A"))
+                .thenReturn(Optional.of(loteExistente(1, LocalDate.now().plusMonths(12), 100, 80)));
+
+        assertThrows(DatosIngresoInvalidosException.class, () -> useCase.ejecutar(request(5, 0)));
+        verify(loteRepository, never()).save(any(Lote.class));
+    }
+
+    @Test
+    void deberiaRechazarIngresoConMenosDeSeisMesesDeVigenciaConMensajeExacto() {
+        RegistrarIngresoRequest req = new RegistrarIngresoRequest(
+                1, "LOT-CORTO", 5, LocalDate.now().plusMonths(6), 0, null
+        );
+        when(authenticatedUserProvider.obtenerUsuarioAutenticado())
+                .thenReturn(new AuthenticatedUser(8, "trab01", RolNombre.TRABAJADORA));
+        when(medicamentoRepository.findById(1)).thenReturn(Optional.of(medicamento(true)));
+        when(loteRepository.buscarPorNumeroLote("LOT-CORTO")).thenReturn(Optional.empty());
+
+        DatosIngresoInvalidosException ex = assertThrows(
+                DatosIngresoInvalidosException.class,
+                () -> useCase.ejecutar(req)
+        );
+        assertEquals(Lote.MENSAJE_VIGENCIA_MINIMA, ex.getMessage());
+        verify(loteRepository, never()).save(any(Lote.class));
+    }
+
+    @Test
+    void deberiaPermitirIngresoDeProductoExistenteATrabajadora() {
+        when(authenticatedUserProvider.obtenerUsuarioAutenticado())
+                .thenReturn(new AuthenticatedUser(8, "trab01", RolNombre.TRABAJADORA));
+        when(medicamentoRepository.findById(1)).thenReturn(Optional.of(medicamento(true)));
+        when(loteRepository.buscarPorNumeroLote("LOT-2027-A")).thenReturn(Optional.empty());
+        when(loteRepository.save(any(Lote.class))).thenAnswer(inv -> {
+            Lote l = inv.getArgument(0);
+            return Lote.reconstruir(11, l.getIdProducto(), l.getNumeroLote(), null,
+                    l.getFechaVencimiento(), l.getCantidadInicial(), l.getCantidadActual(),
+                    null, l.getPrecioVenta(), l.getFechaIngreso());
+        });
+        when(ingresoInventarioRepository.save(any(IngresoInventario.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        when(stockInventarioRepository.incrementarStock(1, 5)).thenReturn(1);
+        when(stockInventarioRepository.obtenerStockActual(1)).thenReturn(15);
+
+        IngresoInventarioResponse response = useCase.ejecutar(request(5, 0));
+
+        assertEquals("trab01", response.usuarioRegistro());
+        assertEquals(15, response.stockActualResultante());
+    }
+
+    @Test
+    void deberiaPermitirAltaUnificadaDeNuevoMedicamentoYPrimerLoteSoloParaAdministradora() {
+        RegistrarMedicamentoRequest nuevoMed = new RegistrarMedicamentoRequest(
+                "MED-099", "Cetirizina 10mg", "Cetirizina", "Caja x 10 tabletas",
+                "Genfar", new BigDecimal("8.50"), 5, false
+        );
+        RegistrarIngresoRequest req = new RegistrarIngresoRequest(
+                null, "LOT-NEW-99", 20, LocalDate.now().plusMonths(10), 0, null, nuevoMed
+        );
+        when(authenticatedUserProvider.obtenerUsuarioAutenticado())
+                .thenReturn(new AuthenticatedUser(1, "admin", RolNombre.ADMINISTRADORA));
+        when(medicamentoRepository.existsByCodigoProducto("MED-099")).thenReturn(false);
+        when(medicamentoRepository.save(any(Medicamento.class))).thenAnswer(inv -> {
+            Medicamento m = inv.getArgument(0);
+            return Medicamento.reconstruir(99, m.getCodigoProducto(), m.getNombreComercial(),
+                    m.getPrincipioActivo(), m.getPresentacion(), m.getLaboratorio(),
+                    m.getPrecioVenta(), m.getStockMinimo(), m.isRequiereReceta(), true, m.getFechaRegistro());
+        });
+        when(loteRepository.buscarPorNumeroLote("LOT-NEW-99")).thenReturn(Optional.empty());
+        when(loteRepository.save(any(Lote.class))).thenAnswer(inv -> {
+            Lote l = inv.getArgument(0);
+            return Lote.reconstruir(55, l.getIdProducto(), l.getNumeroLote(), null,
+                    l.getFechaVencimiento(), l.getCantidadInicial(), l.getCantidadActual(),
+                    null, l.getPrecioVenta(), l.getFechaIngreso());
+        });
+        when(ingresoInventarioRepository.save(any(IngresoInventario.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        when(stockInventarioRepository.incrementarStock(99, 20)).thenReturn(1);
+        when(stockInventarioRepository.obtenerStockActual(99)).thenReturn(20);
+
+        IngresoInventarioResponse response = useCase.ejecutar(req);
+
+        assertEquals(99, response.idProducto());
+        assertEquals("MED-099", response.codigoProducto());
+        assertEquals(20, response.stockActualResultante());
+    }
+
+    @Test
+    void deberiaRechazarConOperacionNoPermitidaSiTrabajadoraIntentaCrearMedicamentoNuevo() {
+        RegistrarMedicamentoRequest nuevoMed = new RegistrarMedicamentoRequest(
+                "MED-099", "Cetirizina 10mg", "Cetirizina", "Caja x 10 tabletas",
+                "Genfar", new BigDecimal("8.50"), 5, false
+        );
+        RegistrarIngresoRequest req = new RegistrarIngresoRequest(
+                null, "LOT-NEW-99", 20, LocalDate.now().plusMonths(10), 0, null, nuevoMed
+        );
+        when(authenticatedUserProvider.obtenerUsuarioAutenticado())
+                .thenReturn(new AuthenticatedUser(8, "trab01", RolNombre.TRABAJADORA));
+
+        assertThrows(OperacionNoPermitidaException.class, () -> useCase.ejecutar(req));
+        verifyNoInteractions(medicamentoRepository, loteRepository, ingresoInventarioRepository, stockInventarioRepository);
     }
 
     @Test

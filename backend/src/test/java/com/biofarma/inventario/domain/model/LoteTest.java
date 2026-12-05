@@ -63,6 +63,12 @@ class LoteTest {
         assertThrows(DatosIngresoInvalidosException.class, () -> Lote.crearNuevo(
                 1, "LOT-1", null, HOY.minusDays(1), 10, null, null, HOY
         ));
+
+        DatosIngresoInvalidosException exSeisMeses = assertThrows(
+                DatosIngresoInvalidosException.class,
+                () -> Lote.crearNuevo(1, "LOT-1", null, HOY.plusMonths(6), 10, null, null, HOY)
+        );
+        assertEquals(Lote.MENSAJE_VIGENCIA_MINIMA, exSeisMeses.getMessage());
     }
 
     @Test
@@ -85,7 +91,7 @@ class LoteTest {
     }
 
     @Test
-    void deberiaAcumularCantidadConservandoLaCantidadInicial() {
+    void deberiaAcumularCantidadIncrementandoCantidadInicialYActual() {
         Lote lote = Lote.reconstruir(
                 5, 1, "LOT-1", null, LocalDate.of(2027, 8, 31),
                 100, 80, null, new BigDecimal("12.50"), null
@@ -94,7 +100,7 @@ class LoteTest {
         Lote actualizado = lote.incrementarCantidad(15);
 
         assertEquals(5, actualizado.getIdLote());
-        assertEquals(100, actualizado.getCantidadInicial());
+        assertEquals(115, actualizado.getCantidadInicial());
         assertEquals(95, actualizado.getCantidadActual());
     }
 

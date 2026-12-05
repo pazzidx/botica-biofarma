@@ -2,23 +2,30 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Layers,
   PackagePlus,
   RefreshCw,
+  Search,
   Truck,
 } from 'lucide-react';
 import {
+  listarDisponibilidadActivos,
   listarIngresos,
+  listarLotesFefo,
   listarMedicamentosActivos,
+  obtenerResumenIngresosHoy,
   registrarIngreso,
 } from '../../api/inventarioApi';
-import { registrarMedicamento } from '../../api/medicamentosApi';
+import { useAuth } from '../../context/useAuth';
 import {
   construirPayloadMedicamento,
   INITIAL_MEDICAMENTO_FORM,
   validarMedicamentoForm,
 } from './medicamentoFormUtils';
 import {
-  fechaHoyISO,
+  coincideRangoFecha,
+  extraerUnidadComercial,
+  fechaMinimaVencimientoISO,
   formatearFechaHoraIngreso,
   formatearFechaSoloDia,
   INITIAL_INGRESO_FORM,
@@ -26,36 +33,100 @@ import {
 } from './ingresosMercaderiaUtils';
 import './IngresosMercaderiaPage.css';
 
+const ITEMS_POR_PAGINA = 10;
+
+const RANGOS_FECHA = [
+  { id: 'hoy', label: 'Hoy' },
+  { id: 'semana', label: 'Esta semana' },
+  { id: 'mes', label: 'Este mes' },
+  { id: 'todas', label: 'Todas' },
+];
+
+const ETIQUETA_VIGENCIA = {
+  VERDE: 'Vigente (> 6 meses)',
+  AMARILLO: 'Vigente (≤ 6 meses)',
+  ROJO: 'Vencido',
+};
+
+function medAForm(med) {
+  return {
+    codigoProducto: med.codigoProducto || '',
+    nombreComercial: med.nombreComercial || '',
+    principioActivo: med.principioActivo || '',
+    presentacion: med.presentacion || '',
+    laboratorio: med.laboratorio || '',
+    precioVenta: med.precioVenta != null ? String(med.precioVenta) : '',
+    stockMinimo: med.stockMinimo != null ? String(med.stockMinimo) : '5',
+    requiereReceta: Boolean(med.requiereReceta),
+  };
+}
+
 export default function IngresosMercaderiaPage() {
+  const { rol } = useAuth();
+  const esAdministradora = rol === 'ADMINISTRADORA';
+
   const [medicamentos, setMedicamentos] = useState([]);
+  const [stockPorProducto, setStockPorProducto] = useState({});
   const [ingresos, setIngresos] = useState([]);
+  const [lotesFefo, setLotesFefo] = useState([]);
+  const [resumenHoy, setResumenHoy] = useState({
+    ingresosRegistradosHoy: 0,
+    unidadesBuenEstadoHoy: 0,
+    unidadesFaltantesHoy: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState(INITIAL_INGRESO_FORM);
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [feedback, setFeedback] = useState(null);
 
-  const [campoSugerencia, setCampoSugerencia] = useState(null);
+  const [modoNuevoMed, setModoNuevoMed] = useState(false);
+  const [busquedaMed, setBusquedaMed] = useState('');
+  const [mostrarSugerencias, setMostrarSugerencias] = useState(false);
   const sugRef = useRef(null);
 
+  const [form, setForm] = useState(INITIAL_INGRESO_FORM);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [nuevoMedForm, setNuevoMedForm] = useState(INITIAL_MEDICAMENTO_FORM);
   const [nuevoMedErrors, setNuevoMedErrors] = useState({});
+  const [feedback, setFeedback] = useState(null);
+
+  const [tabActiva, setTabActiva] = useState('historial');
+  const [filtroTexto, setFiltroTexto] = useState('');
+  const [filtroRango, setFiltroRango] = useState('todas');
+  const [paginaHistorial, setPaginaHistorial] = useState(1);
+  const [paginaLotes, setPaginaLotes] = useState(1);
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
       if (sugRef.current && !sugRef.current.contains(event.target)) {
-        setCampoSugerencia(null);
+        setMostrarSugerencias(false);
       }
     };
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  const cargarHistorial = useCallback(async () => {
+  const recargarDatos = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await listarIngresos();
-      setIngresos(data);
+      const [catalogo, disponibilidad, historial, resumen, fefo] = await Promise.all([
+        listarMedicamentosActivos(),
+        listarDisponibilidadActivos().catch(() => []),
+        listarIngresos(),
+        obtenerResumenIngresosHoy(),
+        listarLotesFefo(),
+      ]);
+      setMedicamentos(Array.isArray(catalogo) ? catalogo : []);
+      const stockMap = {};
+      if (Array.isArray(disponibilidad)) {
+        disponibilidad.forEach((item) => {
+          stockMap[item.idProducto] = item.stockActual;
+        });
+      }
+      setStockPorProducto(stockMap);
+      setIngresos(Array.isArray(historial) ? historial : []);
+      if (resumen) {
+        setResumenHoy(resumen);
+      }
+      setLotesFefo(Array.isArray(fefo) ? fefo : []);
     } catch (error) {
       setFeedback({ type: 'error', text: error.message });
     } finally {
@@ -65,11 +136,28 @@ export default function IngresosMercaderiaPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([listarMedicamentosActivos(), listarIngresos()])
-      .then(([catalogo, historial]) => {
+    Promise.all([
+      listarMedicamentosActivos(),
+      listarDisponibilidadActivos().catch(() => []),
+      listarIngresos(),
+      obtenerResumenIngresosHoy(),
+      listarLotesFefo(),
+    ])
+      .then(([catalogo, disponibilidad, historial, resumen, fefo]) => {
         if (!active) return;
-        setMedicamentos(catalogo);
-        setIngresos(historial);
+        setMedicamentos(Array.isArray(catalogo) ? catalogo : []);
+        const stockMap = {};
+        if (Array.isArray(disponibilidad)) {
+          disponibilidad.forEach((item) => {
+            stockMap[item.idProducto] = item.stockActual;
+          });
+        }
+        setStockPorProducto(stockMap);
+        setIngresos(Array.isArray(historial) ? historial : []);
+        if (resumen) {
+          setResumenHoy(resumen);
+        }
+        setLotesFefo(Array.isArray(fefo) ? fefo : []);
       })
       .catch((error) => {
         if (active) setFeedback({ type: 'error', text: error.message });
@@ -82,68 +170,74 @@ export default function IngresosMercaderiaPage() {
     };
   }, []);
 
-  const totalUnidades = useMemo(
-    () => ingresos.reduce((acumulado, ingreso) => acumulado + (ingreso.cantidadIngresada || 0), 0),
-    [ingresos]
-  );
+  const presentacionPorProducto = useMemo(() => {
+    const map = {};
+    medicamentos.forEach((med) => {
+      map[med.idProducto] = med.presentacion;
+    });
+    return map;
+  }, [medicamentos]);
 
   const sugerenciasMed = useMemo(() => {
-    if (!campoSugerencia || form.idProducto) return [];
-    const valor = (
-      campoSugerencia === 'codigoProducto'
-        ? nuevoMedForm.codigoProducto
-        : nuevoMedForm.nombreComercial
-    )
-      .trim()
-      .toLowerCase();
-    if (!valor) return medicamentos;
-    return medicamentos.filter((med) =>
-      [med.codigoProducto, med.nombreComercial, med.principioActivo]
-        .filter(Boolean)
-        .some((campo) => campo.toLowerCase().includes(valor))
-    );
-  }, [campoSugerencia, form.idProducto, medicamentos, nuevoMedForm.codigoProducto, nuevoMedForm.nombreComercial]);
+    if (!mostrarSugerencias) return [];
+    const q = busquedaMed.trim().toLowerCase();
+    if (!q) return medicamentos.slice(0, 15);
+    return medicamentos
+      .filter((med) =>
+        [med.codigoProducto, med.nombreComercial, med.principioActivo]
+          .filter(Boolean)
+          .some((campo) => campo.toLowerCase().includes(q))
+      )
+      .slice(0, 15);
+  }, [mostrarSugerencias, busquedaMed, medicamentos]);
 
-  const registrandoNuevoMed = !form.idProducto;
+  const registrandoNuevoMed = esAdministradora && modoNuevoMed;
+  const camposMedicamentoBloqueados = !registrandoNuevoMed;
 
-  const medAForm = (med) => ({
-    codigoProducto: med.codigoProducto || '',
-    nombreComercial: med.nombreComercial || '',
-    principioActivo: med.principioActivo || '',
-    presentacion: med.presentacion || '',
-    laboratorio: med.laboratorio || '',
-    precioVenta: med.precioVenta != null ? String(med.precioVenta) : '',
-    stockMinimo: med.stockMinimo != null ? String(med.stockMinimo) : '5',
-    requiereReceta: Boolean(med.requiereReceta),
-  });
+  const presentacionActiva = registrandoNuevoMed
+    ? nuevoMedForm.presentacion
+    : presentacionPorProducto[Number(form.idProducto)] || nuevoMedForm.presentacion;
+  const unidadComercial = extraerUnidadComercial(presentacionActiva);
+  const stockSeleccionado = form.idProducto ? stockPorProducto[Number(form.idProducto)] : undefined;
 
   const seleccionarMedicamento = (med) => {
+    setModoNuevoMed(false);
     setForm((prev) => ({ ...prev, idProducto: String(med.idProducto) }));
     setNuevoMedForm(medAForm(med));
+    setBusquedaMed(`${med.codigoProducto} · ${med.nombreComercial}`);
     setNuevoMedErrors({});
     setFieldErrors((prev) => ({ ...prev, idProducto: undefined }));
-    setCampoSugerencia(null);
+    setMostrarSugerencias(false);
   };
 
-  const limpiarMedicamento = () => {
+  const activarModoExistente = () => {
+    setModoNuevoMed(false);
     setForm((prev) => ({ ...prev, idProducto: '' }));
     setNuevoMedForm(INITIAL_MEDICAMENTO_FORM);
+    setBusquedaMed('');
     setNuevoMedErrors({});
     setFieldErrors((prev) => ({ ...prev, idProducto: undefined }));
-    setCampoSugerencia(null);
+  };
+
+  const activarModoNuevo = () => {
+    if (!esAdministradora) return;
+    setModoNuevoMed(true);
+    setForm((prev) => ({ ...prev, idProducto: '' }));
+    setNuevoMedForm(INITIAL_MEDICAMENTO_FORM);
+    setBusquedaMed('');
+    setMostrarSugerencias(false);
+    setNuevoMedErrors({});
+    setFieldErrors((prev) => ({ ...prev, idProducto: undefined }));
   };
 
   const handleNuevoMedChange = (event) => {
-    if (form.idProducto) return;
+    if (camposMedicamentoBloqueados) return;
     const { name, value, type, checked } = event.target;
     setNuevoMedForm((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }));
     setNuevoMedErrors((prev) => ({ ...prev, [name]: undefined }));
-    if (name === 'codigoProducto' || name === 'nombreComercial') {
-      setCampoSugerencia(name);
-    }
   };
 
   const handleChange = (event) => {
@@ -154,7 +248,9 @@ export default function IngresosMercaderiaPage() {
 
   const resetForm = () => {
     setForm(INITIAL_INGRESO_FORM);
-    setCampoSugerencia(null);
+    setModoNuevoMed(false);
+    setBusquedaMed('');
+    setMostrarSugerencias(false);
     setFieldErrors({});
     setNuevoMedForm(INITIAL_MEDICAMENTO_FORM);
     setNuevoMedErrors({});
@@ -162,6 +258,7 @@ export default function IngresosMercaderiaPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
     setFeedback(null);
 
     const errorsIngreso = validarFormularioIngreso(form, {
@@ -178,60 +275,74 @@ export default function IngresosMercaderiaPage() {
     }
 
     setSubmitting(true);
-    let medicamentoCreado = null;
     try {
-      let idProductoObjetivo = Number(form.idProducto);
-
-      if (registrandoNuevoMed) {
-        medicamentoCreado = await registrarMedicamento(
-          construirPayloadMedicamento(nuevoMedForm, { includeCodigo: true })
-        );
-        idProductoObjetivo = medicamentoCreado.idProducto;
-        setMedicamentos((prev) =>
-          [medicamentoCreado, ...prev].sort((a, b) =>
-            a.nombreComercial.localeCompare(b.nombreComercial)
-          )
-        );
-      }
-
-      const ingresoCreado = await registrarIngreso({
-        idProducto: idProductoObjetivo,
+      const payload = {
+        idProducto: registrandoNuevoMed ? null : Number(form.idProducto),
         numeroLote: form.numeroLote.trim(),
         cantidadBuenEstado: Number(form.cantidadBuenEstado),
         fechaVencimiento: form.fechaVencimiento,
-        cantidadFaltante: form.cantidadFaltante === '' ? null : Number(form.cantidadFaltante),
+        cantidadFaltante: form.cantidadFaltante === '' ? 0 : Number(form.cantidadFaltante),
         observacionFaltantes: form.observacionFaltantes.trim() || null,
-      });
+        nuevoMedicamento: registrandoNuevoMed
+          ? construirPayloadMedicamento(nuevoMedForm, { includeCodigo: true })
+          : null,
+      };
 
-      setIngresos((prev) => [ingresoCreado, ...prev]);
+      const ingresoCreado = await registrarIngreso(payload);
+
       setFeedback({
         type: 'success',
-        text: medicamentoCreado
-          ? `Medicamento "${medicamentoCreado.nombreComercial}" (${medicamentoCreado.codigoProducto}) e ingreso registrados correctamente. Stock actual: ${ingresoCreado.stockActualResultante} unidades.`
-          : `Ingreso registrado para "${ingresoCreado.nombreMedicamento}". Stock actual: ${ingresoCreado.stockActualResultante} unidades.`,
+        text: registrandoNuevoMed
+          ? `Medicamento "${ingresoCreado.nombreMedicamento}" (${ingresoCreado.codigoProducto}) e ingreso registrados correctamente. Stock actual: ${ingresoCreado.stockActualResultante} ${unidadComercial.toLowerCase()}.`
+          : `Ingreso registrado para "${ingresoCreado.nombreMedicamento}". Stock actual: ${ingresoCreado.stockActualResultante} ${unidadComercial.toLowerCase()}.`,
       });
       resetForm();
+      setPaginaHistorial(1);
+      setPaginaLotes(1);
+      await recargarDatos();
     } catch (error) {
-      if (medicamentoCreado) {
-        // El medicamento ya se creó en catálogo: seleccionarlo para no duplicar si corrige el lote.
-        seleccionarMedicamento(medicamentoCreado);
-        setFieldErrors(error.fieldErrors || {});
-        setFeedback({
-          type: 'error',
-          text: `El medicamento "${medicamentoCreado.nombreComercial}" ya quedó registrado, pero el ingreso falló: ${error.message}`,
-        });
-      } else if (registrandoNuevoMed) {
+      setFieldErrors(error.fieldErrors || {});
+      if (registrandoNuevoMed) {
         setNuevoMedErrors(error.fieldErrors || {});
-        setFieldErrors(error.fieldErrors || {});
-        setFeedback({ type: 'error', text: error.message });
-      } else {
-        setFieldErrors(error.fieldErrors || {});
-        setFeedback({ type: 'error', text: error.message });
       }
+      setFeedback({ type: 'error', text: error.message });
     } finally {
       setSubmitting(false);
     }
   };
+
+  const ingresosFiltrados = useMemo(() => {
+    const q = filtroTexto.trim().toLowerCase();
+    return ingresos.filter((item) => {
+      if (!coincideRangoFecha(item.fechaRegistro, filtroRango)) {
+        return false;
+      }
+      if (!q) return true;
+      return [item.nombreMedicamento, item.codigoProducto, item.numeroLote]
+        .filter(Boolean)
+        .some((campo) => campo.toLowerCase().includes(q));
+    });
+  }, [ingresos, filtroTexto, filtroRango]);
+
+  const lotesFiltrados = useMemo(() => {
+    const q = filtroTexto.trim().toLowerCase();
+    return lotesFefo.filter((lote) => {
+      if (!q) return true;
+      return [lote.nombreMedicamento, lote.codigoProducto, lote.numeroLote]
+        .filter(Boolean)
+        .some((campo) => campo.toLowerCase().includes(q));
+    });
+  }, [lotesFefo, filtroTexto]);
+
+  const totalPaginasHist = Math.max(1, Math.ceil(ingresosFiltrados.length / ITEMS_POR_PAGINA));
+  const inicioHist = (paginaHistorial - 1) * ITEMS_POR_PAGINA;
+  const ingresosPaginados = ingresosFiltrados.slice(inicioHist, inicioHist + ITEMS_POR_PAGINA);
+
+  const totalPaginasLotes = Math.max(1, Math.ceil(lotesFiltrados.length / ITEMS_POR_PAGINA));
+  const inicioLotes = (paginaLotes - 1) * ITEMS_POR_PAGINA;
+  const lotesPaginados = lotesFiltrados.slice(inicioLotes, inicioLotes + ITEMS_POR_PAGINA);
+
+  const fechaMinima = fechaMinimaVencimientoISO();
 
   return (
     <div className="ingresos-shell">
@@ -247,12 +358,16 @@ export default function IngresosMercaderiaPage() {
         </div>
         <div className="ingresos-stats">
           <div className="ingresos-stat">
-            <span>Ingresos registrados</span>
-            <strong>{ingresos.length}</strong>
+            <span>Ingresos registrados hoy</span>
+            <strong>{resumenHoy.ingresosRegistradosHoy}</strong>
           </div>
           <div className="ingresos-stat ingresos-stat--accent">
-            <span>Unidades en buen estado</span>
-            <strong>{totalUnidades}</strong>
+            <span>Unidades en buen estado hoy</span>
+            <strong>{resumenHoy.unidadesBuenEstadoHoy}</strong>
+          </div>
+          <div className="ingresos-stat ingresos-stat--warn">
+            <span>Unidades faltantes/dañadas hoy</span>
+            <strong>{resumenHoy.unidadesFaltantesHoy}</strong>
           </div>
         </div>
       </header>
@@ -272,6 +387,224 @@ export default function IngresosMercaderiaPage() {
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="ingresos-form">
+            <div className="ingresos-nuevo-med-box" ref={sugRef}>
+              <div className="ingresos-nuevo-med-header">
+                <strong>
+                  {registrandoNuevoMed
+                    ? 'Datos del medicamento nuevo'
+                    : form.idProducto
+                      ? 'Datos del medicamento seleccionado (solo lectura)'
+                      : 'Datos del medicamento'}
+                </strong>
+
+                <div className="ingresos-mode-actions">
+                  {stockSeleccionado !== undefined && !registrandoNuevoMed && (
+                    <span className="ingresos-stock-pill">
+                      Stock actual: <strong>{stockSeleccionado}</strong> {unidadComercial.toLowerCase()}
+                    </span>
+                  )}
+                  {esAdministradora && (
+                    <button
+                      type="button"
+                      className="ingresos-inline-create-btn"
+                      onClick={registrandoNuevoMed ? activarModoExistente : activarModoNuevo}
+                    >
+                      {registrandoNuevoMed ? 'Usar medicamento existente' : 'Nuevo medicamento'}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {!registrandoNuevoMed && (
+                <div className="ingresos-form-group ingresos-combo">
+                  <label htmlFor="buscar-medicamento-activo">
+                    Buscar medicamento activo (código, nombre comercial o principio activo) *
+                  </label>
+                  <div className="ingresos-search-input-wrap">
+                    <Search size={16} className="ingresos-search-icon" aria-hidden="true" />
+                    <input
+                      id="buscar-medicamento-activo"
+                      type="text"
+                      autoComplete="off"
+                      value={busquedaMed}
+                      onFocus={() => setMostrarSugerencias(true)}
+                      onChange={(e) => {
+                        setBusquedaMed(e.target.value);
+                        setMostrarSugerencias(true);
+                        if (form.idProducto) {
+                          setForm((prev) => ({ ...prev, idProducto: '' }));
+                          setNuevoMedForm(INITIAL_MEDICAMENTO_FORM);
+                        }
+                      }}
+                      onKeyDown={(e) => e.key === 'Escape' && setMostrarSugerencias(false)}
+                      placeholder="Escriba código (MED-001), nombre comercial o principio activo..."
+                    />
+                  </div>
+                  {mostrarSugerencias && sugerenciasMed.length > 0 && (
+                    <div className="ingresos-combo-dropdown" role="listbox">
+                      <ul className="ingresos-combo-list">
+                        {sugerenciasMed.map((med) => (
+                          <li key={med.idProducto}>
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected={String(med.idProducto) === form.idProducto}
+                              className="ingresos-combo-option"
+                              onClick={() => seleccionarMedicamento(med)}
+                            >
+                              <span className="ingresos-combo-option-title">
+                                <code>{med.codigoProducto}</code> · {med.nombreComercial}
+                              </span>
+                              <span className="ingresos-combo-option-meta">
+                                {med.principioActivo} · {med.presentacion} · Stock:{' '}
+                                {stockPorProducto[med.idProducto] ?? 0}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {fieldErrors.idProducto && (
+                    <span className="ingresos-field-error">{fieldErrors.idProducto}</span>
+                  )}
+                </div>
+              )}
+
+              <div className="ingresos-horizontal-grid">
+                <div className="ingresos-form-group">
+                  <label htmlFor="nuevo-codigoProducto">Código único *</label>
+                  <input
+                    id="nuevo-codigoProducto"
+                    name="codigoProducto"
+                    autoComplete="off"
+                    value={nuevoMedForm.codigoProducto}
+                    onChange={handleNuevoMedChange}
+                    disabled={camposMedicamentoBloqueados}
+                    placeholder="Ej. MED-036"
+                    maxLength={30}
+                  />
+                  {nuevoMedErrors.codigoProducto && (
+                    <span className="ingresos-field-error">{nuevoMedErrors.codigoProducto}</span>
+                  )}
+                </div>
+
+                <div className="ingresos-form-group">
+                  <label htmlFor="nuevo-nombreComercial">Nombre comercial *</label>
+                  <input
+                    id="nuevo-nombreComercial"
+                    name="nombreComercial"
+                    autoComplete="off"
+                    value={nuevoMedForm.nombreComercial}
+                    onChange={handleNuevoMedChange}
+                    disabled={camposMedicamentoBloqueados}
+                    placeholder="Ej. Paracetamol 500mg"
+                    maxLength={150}
+                  />
+                  {nuevoMedErrors.nombreComercial && (
+                    <span className="ingresos-field-error">{nuevoMedErrors.nombreComercial}</span>
+                  )}
+                </div>
+
+                <div className="ingresos-form-group">
+                  <label htmlFor="nuevo-principioActivo">Principio activo / genérico *</label>
+                  <input
+                    id="nuevo-principioActivo"
+                    name="principioActivo"
+                    value={nuevoMedForm.principioActivo}
+                    onChange={handleNuevoMedChange}
+                    disabled={camposMedicamentoBloqueados}
+                    placeholder="Ej. Paracetamol"
+                    maxLength={150}
+                  />
+                  {nuevoMedErrors.principioActivo && (
+                    <span className="ingresos-field-error">{nuevoMedErrors.principioActivo}</span>
+                  )}
+                </div>
+
+                <div className="ingresos-form-group">
+                  <label htmlFor="nuevo-presentacion">Presentación *</label>
+                  <input
+                    id="nuevo-presentacion"
+                    name="presentacion"
+                    value={nuevoMedForm.presentacion}
+                    onChange={handleNuevoMedChange}
+                    disabled={camposMedicamentoBloqueados}
+                    placeholder="Ej. Caja x 100 tabletas"
+                    maxLength={80}
+                  />
+                  {nuevoMedErrors.presentacion && (
+                    <span className="ingresos-field-error">{nuevoMedErrors.presentacion}</span>
+                  )}
+                </div>
+
+                <div className="ingresos-form-group">
+                  <label htmlFor="nuevo-laboratorio">Laboratorio</label>
+                  <input
+                    id="nuevo-laboratorio"
+                    name="laboratorio"
+                    value={nuevoMedForm.laboratorio}
+                    onChange={handleNuevoMedChange}
+                    disabled={camposMedicamentoBloqueados}
+                    placeholder="Ej. Genfar"
+                    maxLength={100}
+                  />
+                  {nuevoMedErrors.laboratorio && (
+                    <span className="ingresos-field-error">{nuevoMedErrors.laboratorio}</span>
+                  )}
+                </div>
+
+                <div className="ingresos-form-group">
+                  <label htmlFor="nuevo-precioVenta">Precio unitario (S/) *</label>
+                  <input
+                    id="nuevo-precioVenta"
+                    name="precioVenta"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={nuevoMedForm.precioVenta}
+                    onChange={handleNuevoMedChange}
+                    disabled={camposMedicamentoBloqueados}
+                    placeholder="0.00"
+                  />
+                  {nuevoMedErrors.precioVenta && (
+                    <span className="ingresos-field-error">{nuevoMedErrors.precioVenta}</span>
+                  )}
+                </div>
+
+                <div className="ingresos-form-group">
+                  <label htmlFor="nuevo-stockMinimo">Stock mínimo *</label>
+                  <input
+                    id="nuevo-stockMinimo"
+                    name="stockMinimo"
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={nuevoMedForm.stockMinimo}
+                    onChange={handleNuevoMedChange}
+                    disabled={camposMedicamentoBloqueados}
+                  />
+                  {nuevoMedErrors.stockMinimo && (
+                    <span className="ingresos-field-error">{nuevoMedErrors.stockMinimo}</span>
+                  )}
+                </div>
+
+                <div className="ingresos-form-group ingresos-checkbox-cell">
+                  <label className="ingresos-checkbox-row" htmlFor="nuevo-requiereReceta">
+                    <input
+                      id="nuevo-requiereReceta"
+                      name="requiereReceta"
+                      type="checkbox"
+                      checked={nuevoMedForm.requiereReceta}
+                      onChange={handleNuevoMedChange}
+                      disabled={camposMedicamentoBloqueados}
+                    />
+                    <span>Requiere receta médica retenida</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
             <div className="ingresos-horizontal-grid">
               <div className="ingresos-form-group">
                 <label htmlFor="numeroLote">Número de lote *</label>
@@ -289,7 +622,9 @@ export default function IngresosMercaderiaPage() {
               </div>
 
               <div className="ingresos-form-group">
-                <label htmlFor="cantidadBuenEstado">Cantidad en buen estado *</label>
+                <label htmlFor="cantidadBuenEstado">
+                  Cantidad en buen estado ({unidadComercial}) *
+                </label>
                 <input
                   id="cantidadBuenEstado"
                   name="cantidadBuenEstado"
@@ -311,17 +646,20 @@ export default function IngresosMercaderiaPage() {
                   id="fechaVencimiento"
                   name="fechaVencimiento"
                   type="date"
-                  min={fechaHoyISO()}
+                  min={fechaMinima}
                   value={form.fechaVencimiento}
                   onChange={handleChange}
                 />
+                <small>Mínimo 6 meses completos de vigencia desde hoy.</small>
                 {fieldErrors.fechaVencimiento && (
                   <span className="ingresos-field-error">{fieldErrors.fechaVencimiento}</span>
                 )}
               </div>
 
               <div className="ingresos-form-group">
-                <label htmlFor="cantidadFaltante">Unidades faltantes</label>
+                <label htmlFor="cantidadFaltante">
+                  Unidades faltantes / dañadas ({unidadComercial})
+                </label>
                 <input
                   id="cantidadFaltante"
                   name="cantidadFaltante"
@@ -332,7 +670,7 @@ export default function IngresosMercaderiaPage() {
                   onChange={handleChange}
                   placeholder="0"
                 />
-                <small>No se suman al stock; solo quedan registradas como incidencia.</small>
+                <small>No se suman al stock; si es mayor a 0, la observación es obligatoria.</small>
                 {fieldErrors.cantidadFaltante && (
                   <span className="ingresos-field-error">{fieldErrors.cantidadFaltante}</span>
                 )}
@@ -340,7 +678,10 @@ export default function IngresosMercaderiaPage() {
             </div>
 
             <div className="ingresos-form-group">
-              <label htmlFor="observacionFaltantes">Observaciones de faltantes / incidencias</label>
+              <label htmlFor="observacionFaltantes">
+                Observaciones de faltantes / incidencias
+                {Number(form.cantidadFaltante) > 0 ? ' *' : ''}
+              </label>
               <textarea
                 id="observacionFaltantes"
                 name="observacionFaltantes"
@@ -355,215 +696,13 @@ export default function IngresosMercaderiaPage() {
               )}
             </div>
 
-            <div className="ingresos-nuevo-med-box" ref={sugRef}>
-              <div className="ingresos-nuevo-med-header">
-                <strong>
-                  {form.idProducto ? 'Datos del medicamento seleccionado' : 'Datos del medicamento'}
-                </strong>
-                {form.idProducto && (
-                  <button
-                    type="button"
-                    className="ingresos-inline-create-btn"
-                    onClick={limpiarMedicamento}
-                  >
-                    Registrar uno nuevo
-                  </button>
-                )}
-              </div>
-
-              <div className="ingresos-horizontal-grid">
-                <div className="ingresos-form-group ingresos-combo">
-                  <label htmlFor="nuevo-codigoProducto">Código único *</label>
-                  <input
-                    id="nuevo-codigoProducto"
-                    name="codigoProducto"
-                    autoComplete="off"
-                    value={nuevoMedForm.codigoProducto}
-                    onChange={handleNuevoMedChange}
-                    onFocus={() => !form.idProducto && setCampoSugerencia('codigoProducto')}
-                    onKeyDown={(event) => event.key === 'Escape' && setCampoSugerencia(null)}
-                    disabled={Boolean(form.idProducto)}
-                    placeholder="Ej. MED-001"
-                    maxLength={30}
-                  />
-                  {campoSugerencia === 'codigoProducto' && sugerenciasMed.length > 0 && (
-                    <div className="ingresos-combo-dropdown" role="listbox">
-                      <ul className="ingresos-combo-list">
-                        {sugerenciasMed.map((med) => (
-                          <li key={med.idProducto}>
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={false}
-                              className="ingresos-combo-option"
-                              onClick={() => seleccionarMedicamento(med)}
-                            >
-                              <span className="ingresos-combo-option-title">
-                                <code>{med.codigoProducto}</code> · {med.nombreComercial}
-                              </span>
-                              <span className="ingresos-combo-option-meta">
-                                {med.principioActivo} · {med.presentacion}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {nuevoMedErrors.codigoProducto && (
-                    <span className="ingresos-field-error">{nuevoMedErrors.codigoProducto}</span>
-                  )}
-                </div>
-
-                <div className="ingresos-form-group ingresos-combo">
-                  <label htmlFor="nuevo-nombreComercial">Nombre comercial *</label>
-                  <input
-                    id="nuevo-nombreComercial"
-                    name="nombreComercial"
-                    autoComplete="off"
-                    value={nuevoMedForm.nombreComercial}
-                    onChange={handleNuevoMedChange}
-                    onFocus={() => !form.idProducto && setCampoSugerencia('nombreComercial')}
-                    onKeyDown={(event) => event.key === 'Escape' && setCampoSugerencia(null)}
-                    disabled={Boolean(form.idProducto)}
-                    placeholder="Ej. Paracetamol 500mg"
-                    maxLength={150}
-                  />
-                  {campoSugerencia === 'nombreComercial' && sugerenciasMed.length > 0 && (
-                    <div className="ingresos-combo-dropdown" role="listbox">
-                      <ul className="ingresos-combo-list">
-                        {sugerenciasMed.map((med) => (
-                          <li key={med.idProducto}>
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={false}
-                              className="ingresos-combo-option"
-                              onClick={() => seleccionarMedicamento(med)}
-                            >
-                              <span className="ingresos-combo-option-title">
-                                <code>{med.codigoProducto}</code> · {med.nombreComercial}
-                              </span>
-                              <span className="ingresos-combo-option-meta">
-                                {med.principioActivo} · {med.presentacion}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {nuevoMedErrors.nombreComercial && (
-                    <span className="ingresos-field-error">{nuevoMedErrors.nombreComercial}</span>
-                  )}
-                </div>
-
-                  <div className="ingresos-form-group">
-                    <label htmlFor="nuevo-principioActivo">Principio activo / genérico *</label>
-                    <input
-                      id="nuevo-principioActivo"
-                      name="principioActivo"
-                      value={nuevoMedForm.principioActivo}
-                      onChange={handleNuevoMedChange}
-                      disabled={Boolean(form.idProducto)}
-                      placeholder="Ej. Paracetamol"
-                      maxLength={150}
-                    />
-                    {nuevoMedErrors.principioActivo && (
-                      <span className="ingresos-field-error">{nuevoMedErrors.principioActivo}</span>
-                    )}
-                  </div>
-
-                  <div className="ingresos-form-group">
-                    <label htmlFor="nuevo-presentacion">Presentación *</label>
-                    <input
-                      id="nuevo-presentacion"
-                      name="presentacion"
-                      value={nuevoMedForm.presentacion}
-                      onChange={handleNuevoMedChange}
-                      disabled={Boolean(form.idProducto)}
-                      placeholder="Ej. Caja x 100 tab."
-                      maxLength={80}
-                    />
-                    {nuevoMedErrors.presentacion && (
-                      <span className="ingresos-field-error">{nuevoMedErrors.presentacion}</span>
-                    )}
-                  </div>
-
-                  <div className="ingresos-form-group">
-                    <label htmlFor="nuevo-laboratorio">Laboratorio</label>
-                    <input
-                      id="nuevo-laboratorio"
-                      name="laboratorio"
-                      value={nuevoMedForm.laboratorio}
-                      onChange={handleNuevoMedChange}
-                      disabled={Boolean(form.idProducto)}
-                      placeholder="Ej. Genfar"
-                      maxLength={100}
-                    />
-                    {nuevoMedErrors.laboratorio && (
-                      <span className="ingresos-field-error">{nuevoMedErrors.laboratorio}</span>
-                    )}
-                  </div>
-
-                  <div className="ingresos-form-group">
-                    <label htmlFor="nuevo-precioVenta">Precio unitario (S/) *</label>
-                    <input
-                      id="nuevo-precioVenta"
-                      name="precioVenta"
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      value={nuevoMedForm.precioVenta}
-                      onChange={handleNuevoMedChange}
-                      disabled={Boolean(form.idProducto)}
-                      placeholder="0.00"
-                    />
-                    {nuevoMedErrors.precioVenta && (
-                      <span className="ingresos-field-error">{nuevoMedErrors.precioVenta}</span>
-                    )}
-                  </div>
-
-                  <div className="ingresos-form-group">
-                    <label htmlFor="nuevo-stockMinimo">Stock mínimo *</label>
-                    <input
-                      id="nuevo-stockMinimo"
-                      name="stockMinimo"
-                      type="number"
-                      step="1"
-                      min="0"
-                      value={nuevoMedForm.stockMinimo}
-                      onChange={handleNuevoMedChange}
-                      disabled={Boolean(form.idProducto)}
-                    />
-                    {nuevoMedErrors.stockMinimo && (
-                      <span className="ingresos-field-error">{nuevoMedErrors.stockMinimo}</span>
-                    )}
-                  </div>
-
-                  <div className="ingresos-form-group ingresos-checkbox-cell">
-                    <label className="ingresos-checkbox-row" htmlFor="nuevo-requiereReceta">
-                      <input
-                        id="nuevo-requiereReceta"
-                        name="requiereReceta"
-                        type="checkbox"
-                        checked={nuevoMedForm.requiereReceta}
-                        onChange={handleNuevoMedChange}
-                        disabled={Boolean(form.idProducto)}
-                      />
-                      <span>Requiere receta médica retenida</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
             <div className="ingresos-form-actions">
               <button type="submit" className="ingresos-btn-primary" disabled={submitting}>
                 {submitting
                   ? 'Registrando...'
                   : registrandoNuevoMed
                     ? 'Registrar Medicamento e Ingreso'
-                    : 'Registrar Ingreso'}
+                    : 'Registrar Ingreso de Stock'}
               </button>
               <button type="button" className="ingresos-btn-secondary" onClick={resetForm}>
                 Limpiar
@@ -574,65 +713,250 @@ export default function IngresosMercaderiaPage() {
 
         <section className="ingresos-panel">
           <div className="ingresos-list-header">
-            <h2>Historial de Ingresos</h2>
+            <div className="ingresos-tabs" role="tablist" aria-label="Vistas de inventario">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tabActiva === 'historial'}
+                className={`ingresos-tab-btn${tabActiva === 'historial' ? ' is-active' : ''}`}
+                onClick={() => setTabActiva('historial')}
+              >
+                Historial de Ingresos ({ingresosFiltrados.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tabActiva === 'lotes'}
+                className={`ingresos-tab-btn${tabActiva === 'lotes' ? ' is-active' : ''}`}
+                onClick={() => setTabActiva('lotes')}
+              >
+                <Layers size={15} aria-hidden="true" />
+                Control por Lotes FEFO ({lotesFiltrados.length})
+              </button>
+            </div>
+
             <button
               type="button"
               className="ingresos-btn-icon"
-              onClick={cargarHistorial}
-              title="Actualizar historial"
+              onClick={recargarDatos}
+              title="Actualizar información"
             >
               <RefreshCw size={16} />
             </button>
           </div>
 
-          {loading ? (
-            <p className="ingresos-empty">Cargando historial de ingresos...</p>
-          ) : ingresos.length === 0 ? (
-            <p className="ingresos-empty">Aún no se registraron ingresos de mercadería.</p>
-          ) : (
-            <div className="ingresos-table-scroll">
-              <table className="ingresos-table">
-                <thead>
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Medicamento</th>
-                    <th>Lote</th>
-                    <th>Vencimiento</th>
-                    <th>Cantidad</th>
-                    <th>Faltantes</th>
-                    <th>Observación</th>
-                    <th>Usuario</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ingresos.map((ingreso) => (
-                    <tr key={ingreso.idIngreso}>
-                      <td>{formatearFechaHoraIngreso(ingreso.fechaRegistro)}</td>
-                      <td>
-                        <strong>{ingreso.nombreMedicamento}</strong>
-                        <div className="ingresos-subtext">{ingreso.codigoProducto}</div>
-                      </td>
-                      <td>
-                        <code>{ingreso.numeroLote}</code>
-                      </td>
-                      <td>{formatearFechaSoloDia(ingreso.fechaVencimiento)}</td>
-                      <td>{ingreso.cantidadIngresada}</td>
-                      <td>
-                        {ingreso.cantidadFaltante ? (
-                          <span className="ingresos-badge ingresos-badge--warn">
-                            {ingreso.cantidadFaltante}
-                          </span>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                      <td className="ingresos-observacion">{ingreso.observacion || '—'}</td>
-                      <td>{ingreso.usuarioRegistro}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div className="ingresos-filters-bar">
+            <div className="ingresos-search-input-wrap ingresos-filter-search">
+              <Search size={15} className="ingresos-search-icon" aria-hidden="true" />
+              <input
+                type="text"
+                value={filtroTexto}
+                onChange={(e) => {
+                  setFiltroTexto(e.target.value);
+                  setPaginaHistorial(1);
+                  setPaginaLotes(1);
+                }}
+                placeholder="Filtrar por medicamento, código o número de lote..."
+              />
             </div>
+
+            {tabActiva === 'historial' && (
+              <div className="ingresos-date-pills" role="group" aria-label="Filtro por rango de fecha">
+                {RANGOS_FECHA.map((rango) => (
+                  <button
+                    key={rango.id}
+                    type="button"
+                    className={`ingresos-date-pill${filtroRango === rango.id ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setFiltroRango(rango.id);
+                      setPaginaHistorial(1);
+                    }}
+                  >
+                    {rango.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {loading ? (
+            <p className="ingresos-empty">Cargando información de ingresos y lotes...</p>
+          ) : tabActiva === 'historial' ? (
+            ingresosFiltrados.length === 0 ? (
+              <p className="ingresos-empty">No se encontraron ingresos para los filtros seleccionados.</p>
+            ) : (
+              <>
+                <div className="ingresos-table-scroll">
+                  <table className="ingresos-table">
+                    <thead>
+                      <tr>
+                        <th>Fecha</th>
+                        <th>Medicamento</th>
+                        <th>Lote</th>
+                        <th>Vencimiento</th>
+                        <th>Cantidad</th>
+                        <th>Faltantes</th>
+                        <th>Observación</th>
+                        <th>Usuario</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ingresosPaginados.map((ingreso) => {
+                        const unidad = extraerUnidadComercial(
+                          presentacionPorProducto[ingreso.idProducto]
+                        ).toLowerCase();
+                        return (
+                          <tr key={ingreso.idIngreso}>
+                            <td>{formatearFechaHoraIngreso(ingreso.fechaRegistro)}</td>
+                            <td>
+                              <strong>{ingreso.nombreMedicamento}</strong>
+                              <div className="ingresos-subtext">{ingreso.codigoProducto}</div>
+                            </td>
+                            <td>
+                              <code>{ingreso.numeroLote}</code>
+                            </td>
+                            <td>{formatearFechaSoloDia(ingreso.fechaVencimiento)}</td>
+                            <td>
+                              <strong>{ingreso.cantidadIngresada}</strong> {unidad}
+                            </td>
+                            <td>
+                              {ingreso.cantidadFaltante ? (
+                                <span className="ingresos-badge ingresos-badge--warn">
+                                  {ingreso.cantidadFaltante}
+                                </span>
+                              ) : (
+                                '—'
+                              )}
+                            </td>
+                            <td className="ingresos-observacion">{ingreso.observacion || '—'}</td>
+                            <td>{ingreso.usuarioRegistro}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="ingresos-pagination" role="navigation" aria-label="Paginación de ingresos">
+                  <span className="ingresos-pagination-info">
+                    Mostrando {inicioHist + 1}–{Math.min(inicioHist + ITEMS_POR_PAGINA, ingresosFiltrados.length)} de{' '}
+                    {ingresosFiltrados.length} ingresos
+                  </span>
+                  <div className="ingresos-pagination-controls">
+                    <button
+                      type="button"
+                      className="ingresos-page-btn"
+                      onClick={() => setPaginaHistorial((p) => Math.max(1, p - 1))}
+                      disabled={paginaHistorial === 1}
+                    >
+                      Anterior
+                    </button>
+                    {Array.from({ length: totalPaginasHist }, (_, idx) => idx + 1).map((num) => (
+                      <button
+                        key={num}
+                        type="button"
+                        className={`ingresos-page-btn is-number${num === paginaHistorial ? ' is-active' : ''}`}
+                        onClick={() => setPaginaHistorial(num)}
+                      >
+                        {num}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="ingresos-page-btn"
+                      onClick={() => setPaginaHistorial((p) => Math.min(totalPaginasHist, p + 1))}
+                      disabled={paginaHistorial === totalPaginasHist}
+                    >
+                      Siguiente
+                    </button>
+                  </div>
+                </div>
+              </>
+            )
+          ) : lotesFiltrados.length === 0 ? (
+            <p className="ingresos-empty">No se encontraron lotes con stock disponible.</p>
+          ) : (
+            <>
+              <div className="ingresos-table-scroll">
+                <table className="ingresos-table">
+                  <thead>
+                    <tr>
+                      <th>Medicamento</th>
+                      <th>N.º Lote</th>
+                      <th>Vencimiento</th>
+                      <th>Stock disponible</th>
+                      <th>Estado de vigencia</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lotesPaginados.map((lote) => {
+                      const unidad = extraerUnidadComercial(lote.presentacion).toLowerCase();
+                      const claseEstado =
+                        lote.estadoVigencia === 'ROJO'
+                          ? 'is-rojo'
+                          : lote.estadoVigencia === 'AMARILLO'
+                            ? 'is-amarillo'
+                            : 'is-verde';
+                      return (
+                        <tr key={lote.idLote}>
+                          <td>
+                            <strong>{lote.nombreMedicamento}</strong>
+                            <div className="ingresos-subtext">{lote.codigoProducto}</div>
+                          </td>
+                          <td>
+                            <code>{lote.numeroLote}</code>
+                          </td>
+                          <td>{formatearFechaSoloDia(lote.fechaVencimiento)}</td>
+                          <td>
+                            <strong>{lote.cantidadActual}</strong> {unidad}
+                          </td>
+                          <td>
+                            <span className={`ingresos-vigencia-pill ${claseEstado}`}>
+                              {ETIQUETA_VIGENCIA[lote.estadoVigencia] || lote.estadoVigencia}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="ingresos-pagination" role="navigation" aria-label="Paginación de lotes FEFO">
+                <span className="ingresos-pagination-info">
+                  Mostrando {inicioLotes + 1}–{Math.min(inicioLotes + ITEMS_POR_PAGINA, lotesFiltrados.length)} de{' '}
+                  {lotesFiltrados.length} lotes
+                </span>
+                <div className="ingresos-pagination-controls">
+                  <button
+                    type="button"
+                    className="ingresos-page-btn"
+                    onClick={() => setPaginaLotes((p) => Math.max(1, p - 1))}
+                    disabled={paginaLotes === 1}
+                  >
+                    Anterior
+                  </button>
+                  {Array.from({ length: totalPaginasLotes }, (_, idx) => idx + 1).map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      className={`ingresos-page-btn is-number${num === paginaLotes ? ' is-active' : ''}`}
+                      onClick={() => setPaginaLotes(num)}
+                    >
+                      {num}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="ingresos-page-btn"
+                    onClick={() => setPaginaLotes((p) => Math.min(totalPaginasLotes, p + 1))}
+                    disabled={paginaLotes === totalPaginasLotes}
+                  >
+                    Siguiente
+                  </button>
+                </div>
+              </div>
+            </>
           )}
         </section>
       </div>

@@ -24,6 +24,8 @@ import {
 } from './medicamentoFormUtils';
 import './CatalogoMedicamentosPage.css';
 
+const ITEMS_POR_PAGINA = 10;
+
 export default function CatalogoMedicamentosPage() {
   const [medicamentos, setMedicamentos] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
@@ -34,6 +36,7 @@ export default function CatalogoMedicamentosPage() {
   const [feedback, setFeedback] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [soloActivos, setSoloActivos] = useState(false);
+  const [paginaActual, setPaginaActual] = useState(1);
   const [confirmDesactivarMed, setConfirmDesactivarMed] = useState(null);
   const [desactivando, setDesactivando] = useState(false);
 
@@ -42,6 +45,7 @@ export default function CatalogoMedicamentosPage() {
     try {
       const data = await listarMedicamentos(soloActivos ? true : undefined);
       setMedicamentos(data);
+      setPaginaActual(1);
     } catch (error) {
       setFeedback({ type: 'error', text: error.message });
     } finally {
@@ -70,6 +74,15 @@ export default function CatalogoMedicamentosPage() {
     () => filtrarMedicamentos(medicamentos, searchTerm),
     [medicamentos, searchTerm]
   );
+
+  const totalRegistros = filtrados.length;
+  const totalPaginas = Math.max(1, Math.ceil(totalRegistros / ITEMS_POR_PAGINA));
+  const paginaSegura = Math.min(paginaActual, totalPaginas);
+  const inicioIndice = (paginaSegura - 1) * ITEMS_POR_PAGINA;
+  const medicamentosPaginados = filtrados.slice(inicioIndice, inicioIndice + ITEMS_POR_PAGINA);
+  const inicioMostrado = totalRegistros === 0 ? 0 : inicioIndice + 1;
+  const finMostrado = Math.min(inicioIndice + ITEMS_POR_PAGINA, totalRegistros);
+  const paginas = Array.from({ length: totalPaginas }, (_, idx) => idx + 1);
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
@@ -327,7 +340,10 @@ export default function CatalogoMedicamentosPage() {
               <input
                 type="text"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPaginaActual(1);
+                }}
                 placeholder="Buscar por código, nombre o principio activo..."
               />
             </div>
@@ -336,7 +352,10 @@ export default function CatalogoMedicamentosPage() {
               <input
                 type="checkbox"
                 checked={soloActivos}
-                onChange={(e) => setSoloActivos(e.target.checked)}
+                onChange={(e) => {
+                  setSoloActivos(e.target.checked);
+                  setPaginaActual(1);
+                }}
               />
               <span>Solo activos</span>
             </label>
@@ -370,7 +389,7 @@ export default function CatalogoMedicamentosPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtrados.map((med) => (
+                  {medicamentosPaginados.map((med) => (
                     <tr key={med.idProducto} className={!med.activo ? 'row-inactive' : ''}>
                       <td>
                         <code>{med.codigoProducto}</code>
@@ -421,6 +440,48 @@ export default function CatalogoMedicamentosPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {!loadingList && (
+            <div className="catalogo-pagination" role="navigation" aria-label="Paginación del catálogo">
+              <span className="catalogo-pagination-info">
+                {totalRegistros > 0
+                  ? `Mostrando ${inicioMostrado}–${finMostrado} de ${totalRegistros} medicamentos`
+                  : 'Mostrando 0 de 0 medicamentos'}
+              </span>
+
+              <div className="catalogo-pagination-controls">
+                <button
+                  type="button"
+                  className="catalogo-page-btn"
+                  onClick={() => setPaginaActual(Math.max(1, paginaSegura - 1))}
+                  disabled={paginaSegura === 1}
+                >
+                  Anterior
+                </button>
+
+                {paginas.map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    className={`catalogo-page-btn is-number${num === paginaSegura ? ' is-active' : ''}`}
+                    onClick={() => setPaginaActual(num)}
+                    aria-current={num === paginaSegura ? 'page' : undefined}
+                  >
+                    {num}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  className="catalogo-page-btn"
+                  onClick={() => setPaginaActual(Math.min(totalPaginas, paginaSegura + 1))}
+                  disabled={paginaSegura === totalPaginas}
+                >
+                  Siguiente
+                </button>
+              </div>
             </div>
           )}
         </section>

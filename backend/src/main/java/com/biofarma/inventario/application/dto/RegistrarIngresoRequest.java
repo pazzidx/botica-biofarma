@@ -1,5 +1,6 @@
 package com.biofarma.inventario.application.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -9,10 +10,10 @@ import java.time.LocalDate;
 
 /**
  * DTO de entrada para registrar un ingreso de mercadería con lote, vencimiento
- * y faltantes (HU-06).
+ * y faltantes (HU-06). Soporta tanto un medicamento existente ({@code idProducto})
+ * como el alta atómica de un medicamento nuevo ({@code nuevoMedicamento}, exclusivo ADMINISTRADORA).
  */
 public record RegistrarIngresoRequest(
-        @NotNull(message = "El medicamento es obligatorio.")
         Integer idProducto,
 
         @NotBlank(message = "El número de lote es obligatorio.")
@@ -31,6 +32,19 @@ public record RegistrarIngresoRequest(
         Integer cantidadFaltante,
 
         @Size(max = 255, message = "La observación no puede superar los 255 caracteres.")
-        String observacionFaltantes
+        String observacionFaltantes,
+
+        @Valid
+        RegistrarMedicamentoRequest nuevoMedicamento
 ) {
+    public RegistrarIngresoRequest(
+            Integer idProducto,
+            String numeroLote,
+            Integer cantidadBuenEstado,
+            LocalDate fechaVencimiento,
+            Integer cantidadFaltante,
+            String observacionFaltantes
+    ) {
+        this(idProducto, numeroLote, cantidadBuenEstado, fechaVencimiento, cantidadFaltante, observacionFaltantes, null);
+    }
 }

@@ -50,6 +50,19 @@ public class ConsultarDisponibilidadMedicamentosUseCase implements ConsultaDispo
                 terminoNormalizado,
                 limiteEfectivo
         );
+        return evaluarDisponibilidad(coincidencias);
+    }
+
+    /**
+     * Lista todos los medicamentos activos ordenados por nombre comercial con su stock vigente (HU-05).
+     */
+    @Transactional(readOnly = true)
+    public List<MedicamentoDisponibilidadResponse> listarActivos() {
+        List<Medicamento> activos = medicamentoRepository.findByActivo(true);
+        return evaluarDisponibilidad(activos);
+    }
+
+    private List<MedicamentoDisponibilidadResponse> evaluarDisponibilidad(List<Medicamento> coincidencias) {
         if (coincidencias == null || coincidencias.isEmpty()) {
             return List.of();
         }

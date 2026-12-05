@@ -38,6 +38,8 @@ public interface SpringDataLoteRepository extends JpaRepository<LoteEntity, Inte
             LocalDate fechaCorte
     );
 
+    List<LoteEntity> findByCantidadActualGreaterThanOrderByFechaVencimientoAscIdLoteAsc(int cantidadMinima);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT l

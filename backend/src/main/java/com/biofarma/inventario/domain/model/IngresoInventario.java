@@ -67,6 +67,12 @@ public class IngresoInventario {
                     "La cantidad de unidades faltantes no puede ser negativa."
             );
         }
+        String observacionNormalizada = normalizarObservacion(observacionFaltantes);
+        if (cantidadFaltante != null && cantidadFaltante > 0 && observacionNormalizada == null) {
+            throw new DatosIngresoInvalidosException(
+                    "Debe ingresar una observación cuando existen unidades faltantes o dañadas."
+            );
+        }
         return new IngresoInventario(
                 null,
                 idProducto,
@@ -74,7 +80,7 @@ public class IngresoInventario {
                 idUsuario,
                 cantidadRecibida,
                 cantidadFaltante,
-                normalizarObservacion(observacionFaltantes),
+                observacionNormalizada,
                 LocalDateTime.now()
         );
     }

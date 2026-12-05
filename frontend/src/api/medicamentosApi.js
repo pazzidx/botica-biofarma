@@ -35,8 +35,9 @@ export async function actualizarMedicamento(idProducto, payload) {
  * @param {AbortSignal} [signal] Señal opcional para cancelar solicitudes obsoletas
  */
 export async function buscarDisponibilidadMedicamentos(termino, signal) {
+  const params = termino ? { termino } : undefined;
   const { data } = await httpClient.get('/api/v1/medicamentos/disponibilidad', {
-    params: { termino },
+    params,
     signal,
   });
   return data;

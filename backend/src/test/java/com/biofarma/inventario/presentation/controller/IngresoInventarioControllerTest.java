@@ -110,7 +110,6 @@ class IngresoInventarioControllerTest {
                         .content(payloadInvalido))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.fieldErrors.idProducto").exists())
                 .andExpect(jsonPath("$.fieldErrors.numeroLote").exists())
                 .andExpect(jsonPath("$.fieldErrors.cantidadBuenEstado").exists())
                 .andExpect(jsonPath("$.fieldErrors.fechaVencimiento").exists());

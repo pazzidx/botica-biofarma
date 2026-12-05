@@ -3,7 +3,6 @@ import {
   AlertCircle,
   CheckCircle2,
   FileWarning,
-  PackageCheck,
   PackageX,
   Search,
   X,
@@ -18,28 +17,33 @@ import {
 import './ConsultaStockPage.css';
 
 const DEBOUNCE_MS = 320;
+const ITEMS_POR_PAGINA = 10;
 
 export default function ConsultaStockPage() {
   const [termino, setTermino] = useState('');
   const [terminoConsultado, setTerminoConsultado] = useState('');
   const [resultados, setResultados] = useState([]);
+  const [paginaActual, setPaginaActual] = useState(1);
   const [haBuscado, setHaBuscado] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [validationError, setValidationError] = useState('');
   const [requestError, setRequestError] = useState('');
   const [tiempoRespuestaMs, setTiempoRespuestaMs] = useState(null);
 
   const inputRef = useRef(null);
   const abortControllerRef = useRef(null);
+  const primeraCargaRef = useRef(true);
 
-  const ejecutarBusqueda = useCallback(async (valorBruto) => {
-    const errorValidacion = validarTerminoBusqueda(valorBruto);
-    if (errorValidacion) {
-      setValidationError(errorValidacion);
-      return;
+  const ejecutarConsulta = useCallback(async (valorBruto) => {
+    const limpio = normalizarTerminoBusqueda(valorBruto);
+    if (limpio) {
+      const errorValidacion = validarTerminoBusqueda(limpio);
+      if (errorValidacion) {
+        setValidationError(errorValidacion);
+        return;
+      }
     }
 
-    const limpio = normalizarTerminoBusqueda(valorBruto);
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
@@ -52,8 +56,9 @@ export default function ConsultaStockPage() {
     const inicio = performance.now();
 
     try {
-      const data = await buscarDisponibilidadMedicamentos(limpio, controller.signal);
+      const data = await buscarDisponibilidadMedicamentos(limpio || undefined, controller.signal);
       setResultados(Array.isArray(data) ? data : []);
+      setPaginaActual(1);
       setTerminoConsultado(limpio);
       setHaBuscado(true);
       setTiempoRespuestaMs(Math.round(performance.now() - inicio));
@@ -62,6 +67,7 @@ export default function ConsultaStockPage() {
         return;
       }
       setResultados([]);
+      setPaginaActual(1);
       setTerminoConsultado(limpio);
       setHaBuscado(true);
       setRequestError(
@@ -75,19 +81,63 @@ export default function ConsultaStockPage() {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const inicio = performance.now();
+
+    buscarDisponibilidadMedicamentos(undefined, controller.signal)
+      .then((data) => {
+        if (abortControllerRef.current !== controller) return;
+        setResultados(Array.isArray(data) ? data : []);
+        setPaginaActual(1);
+        setTerminoConsultado('');
+        setHaBuscado(true);
+        setRequestError('');
+        setTiempoRespuestaMs(Math.round(performance.now() - inicio));
+      })
+      .catch((err) => {
+        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+          return;
+        }
+        if (abortControllerRef.current !== controller) return;
+        setResultados([]);
+        setPaginaActual(1);
+        setTerminoConsultado('');
+        setHaBuscado(true);
+        setRequestError(
+          err?.message || 'No se pudo consultar la disponibilidad de medicamentos.'
+        );
+      })
+      .finally(() => {
+        if (abortControllerRef.current === controller) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (primeraCargaRef.current) {
+      primeraCargaRef.current = false;
+      return undefined;
+    }
+
     const limpio = normalizarTerminoBusqueda(termino);
-    if (!limpio || limpio.length > 150) {
+    if (limpio.length > 150) {
       return undefined;
     }
 
     const timerId = window.setTimeout(() => {
-      ejecutarBusqueda(limpio);
+      ejecutarConsulta(limpio);
     }, DEBOUNCE_MS);
 
     return () => {
       window.clearTimeout(timerId);
     };
-  }, [termino, ejecutarBusqueda]);
+  }, [termino, ejecutarConsulta]);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -117,19 +167,6 @@ export default function ConsultaStockPage() {
     const nuevoValor = event.target.value;
     setTermino(nuevoValor);
     const limpio = normalizarTerminoBusqueda(nuevoValor);
-    if (!limpio) {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-      setLoading(false);
-      setValidationError('');
-      setRequestError('');
-      setResultados([]);
-      setHaBuscado(false);
-      setTerminoConsultado('');
-      setTiempoRespuestaMs(null);
-      return;
-    }
     if (limpio.length > 150) {
       setValidationError('El término de búsqueda no puede superar los 150 caracteres.');
       return;
@@ -139,22 +176,23 @@ export default function ConsultaStockPage() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    ejecutarBusqueda(termino);
+    ejecutarConsulta(termino);
   };
 
   const handleLimpiar = () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
     setTermino('');
-    setTerminoConsultado('');
-    setResultados([]);
-    setHaBuscado(false);
     setValidationError('');
-    setRequestError('');
-    setTiempoRespuestaMs(null);
+    ejecutarConsulta('');
     inputRef.current?.focus();
   };
+
+  const totalRegistros = resultados.length;
+  const totalPaginas = Math.max(1, Math.ceil(totalRegistros / ITEMS_POR_PAGINA));
+  const inicioIndice = (paginaActual - 1) * ITEMS_POR_PAGINA;
+  const resultadosPaginados = resultados.slice(inicioIndice, inicioIndice + ITEMS_POR_PAGINA);
+  const inicioMostrado = totalRegistros === 0 ? 0 : inicioIndice + 1;
+  const finMostrado = Math.min(inicioIndice + ITEMS_POR_PAGINA, totalRegistros);
+  const paginas = Array.from({ length: totalPaginas }, (_, idx) => idx + 1);
 
   const totalDisponibles = resultados.filter(
     (item) => obtenerEstadoDisponibilidad(item).disponible
@@ -268,24 +306,20 @@ export default function ConsultaStockPage() {
         </div>
       )}
 
-      {!loading && !haBuscado && !requestError && (
-        <div className="consulta-empty-card">
-          <PackageCheck size={36} className="consulta-empty-icon" aria-hidden="true" />
-          <h2>Listo para consultar en mostrador</h2>
-          <p>
-            Ingrese un código identificador o el nombre completo o parcial del medicamento para
-            visualizar su precio unitario en soles, stock exacto y estado de disponibilidad.
-          </p>
-        </div>
-      )}
-
       {!loading && haBuscado && !requestError && resultados.length === 0 && (
         <div className="consulta-empty-card is-not-found" role="status" aria-live="polite">
           <PackageX size={36} className="consulta-empty-icon" aria-hidden="true" />
-          <h2>No se encontraron resultados</h2>
+          <h2>No se encontraron medicamentos para esa búsqueda</h2>
           <p>
-            No existen medicamentos activos que coincidan con <strong>&ldquo;{terminoConsultado}&rdquo;</strong>.
-            Verifique el código o intente con otro nombre comercial o principio activo.
+            {terminoConsultado ? (
+              <>
+                No existen medicamentos activos que coincidan con{' '}
+                <strong>&ldquo;{terminoConsultado}&rdquo;</strong>. Verifique el código o intente con
+                otro nombre comercial o principio activo.
+              </>
+            ) : (
+              'No existen medicamentos activos registrados en este momento.'
+            )}
           </p>
         </div>
       )}
@@ -305,7 +339,7 @@ export default function ConsultaStockPage() {
                 </tr>
               </thead>
               <tbody>
-                {resultados.map((med) => {
+                {resultadosPaginados.map((med) => {
                   const estado = obtenerEstadoDisponibilidad(med);
                   const precioTexto = formatearPrecioSoles(med.precioVenta);
 
@@ -361,6 +395,44 @@ export default function ConsultaStockPage() {
                 })}
               </tbody>
             </table>
+          </div>
+
+          <div className="consulta-pagination" role="navigation" aria-label="Paginación de resultados">
+            <span className="consulta-pagination-info">
+              Mostrando {inicioMostrado}–{finMostrado} de {totalRegistros} medicamentos
+            </span>
+
+            <div className="consulta-pagination-controls">
+              <button
+                type="button"
+                className="consulta-page-btn"
+                onClick={() => setPaginaActual((prev) => Math.max(1, prev - 1))}
+                disabled={paginaActual === 1}
+              >
+                Anterior
+              </button>
+
+              {paginas.map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  className={`consulta-page-btn is-number${num === paginaActual ? ' is-active' : ''}`}
+                  onClick={() => setPaginaActual(num)}
+                  aria-current={num === paginaActual ? 'page' : undefined}
+                >
+                  {num}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className="consulta-page-btn"
+                onClick={() => setPaginaActual((prev) => Math.min(totalPaginas, prev + 1))}
+                disabled={paginaActual === totalPaginas}
+              >
+                Siguiente
+              </button>
+            </div>
           </div>
         </section>
       )}

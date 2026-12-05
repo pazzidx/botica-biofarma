@@ -59,6 +59,15 @@ public class LoteRepositoryAdapter implements LoteRepository {
     }
 
     @Override
+    public List<Lote> listarConStockOrdenadosFefo() {
+        return springDataLoteRepository
+                .findByCantidadActualGreaterThanOrderByFechaVencimientoAscIdLoteAsc(0)
+                .stream()
+                .map(loteEntityMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public Map<Integer, Long> obtenerStockVigente(List<Integer> idsProductos, LocalDate fechaReferencia) {
         Map<Integer, Long> saldos = new HashMap<>();
         springDataLoteRepository.obtenerStockVigente(idsProductos, fechaReferencia)

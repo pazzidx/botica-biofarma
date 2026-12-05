@@ -60,4 +60,18 @@ class IngresoInventarioTest {
                 1, 10, null, 20, null, null
         ));
     }
+
+    @Test
+    void deberiaExigirObservacionCuandoExistenUnidadesFaltantes() {
+        assertThrows(DatosIngresoInvalidosException.class, () -> IngresoInventario.registrar(
+                1, 10, 7, 20, 2, "   "
+        ));
+        assertThrows(DatosIngresoInvalidosException.class, () -> IngresoInventario.registrar(
+                1, 10, 7, 20, 1, null
+        ));
+
+        IngresoInventario sinFaltantes = IngresoInventario.registrar(1, 10, 7, 20, 0, null);
+        assertEquals(0, sinFaltantes.getCantidadFaltante());
+        assertNull(sinFaltantes.getObservacionFaltantes());
+    }
 }

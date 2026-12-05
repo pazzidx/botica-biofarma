@@ -12,6 +12,10 @@ import java.util.Objects;
  */
 public class Lote {
 
+    public static final int MESES_MINIMOS_VIGENCIA_INGRESO = 6;
+    public static final String MENSAJE_VIGENCIA_MINIMA =
+            "Operación rechazada: El lote debe tener al menos 6 meses de vigencia para ser recibido.";
+
     private static final int MAX_NUMERO_LOTE_LENGTH = 50;
     private static final int MAX_REGISTRO_SANITARIO_LENGTH = 50;
 
@@ -112,8 +116,7 @@ public class Lote {
     }
 
     /**
-     * Retorna una copia del lote con la cantidad disponible incrementada.
-     * La cantidad inicial se conserva como referencia histórica del primer ingreso.
+     * Retorna una copia del lote con la cantidad inicial y disponible incrementadas (HU-06).
      */
     public Lote incrementarCantidad(int cantidadBuenEstado) {
         int cantidadValidada = validarCantidad(cantidadBuenEstado);
@@ -123,7 +126,7 @@ public class Lote {
                 this.numeroLote,
                 this.registroSanitario,
                 this.fechaVencimiento,
-                this.cantidadInicial,
+                this.cantidadInicial + cantidadValidada,
                 this.cantidadActual + cantidadValidada,
                 this.precioCompra,
                 this.precioVenta,
@@ -148,6 +151,17 @@ public class Lote {
                 || !fechaVencimiento.isAfter(fechaReferencia);
     }
 
+    /**
+     * Indica si el lote cumple con la vigencia mínima de 6 meses completos para ser recibido en un ingreso.
+     */
+    public boolean cumpleVigenciaMinimaIngreso(LocalDate fechaReferencia) {
+        if (fechaVencimiento == null) {
+            return false;
+        }
+        LocalDate referencia = fechaReferencia != null ? fechaReferencia : LocalDate.now();
+        return fechaVencimiento.isAfter(referencia.plusMonths(MESES_MINIMOS_VIGENCIA_INGRESO));
+    }
+
     private static String validarNumeroLote(String numeroLote) {
         if (numeroLote == null || numeroLote.isBlank()) {
             throw new DatosIngresoInvalidosException("El número de lote es obligatorio.");
@@ -166,10 +180,8 @@ public class Lote {
             throw new DatosIngresoInvalidosException("La fecha de vencimiento es obligatoria.");
         }
         LocalDate referencia = fechaReferencia != null ? fechaReferencia : LocalDate.now();
-        if (!fechaVencimiento.isAfter(referencia)) {
-            throw new DatosIngresoInvalidosException(
-                    "La fecha de vencimiento debe ser estrictamente posterior a la fecha actual."
-            );
+        if (!fechaVencimiento.isAfter(referencia.plusMonths(MESES_MINIMOS_VIGENCIA_INGRESO))) {
+            throw new DatosIngresoInvalidosException(MENSAJE_VIGENCIA_MINIMA);
         }
         return fechaVencimiento;
     }

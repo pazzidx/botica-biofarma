@@ -5,10 +5,10 @@
 .alertas-page {
   max-width: 1380px;
   margin: 0 auto;
-  padding: 18px 22px 32px;
+  padding: 12px 22px 14px;
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 10px;
   font-family: var(--bf-sans);
 }
 
@@ -21,7 +21,7 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 16px 22px;
+  padding: 12px 20px;
   background: #ffffff;
   border: 1px solid #e4e7f4;
   border-radius: 18px;
@@ -165,7 +165,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 10px 14px;
   border-radius: 16px;
   background: #f6f8fd;
   border: 1px solid #dfe4f5;
@@ -266,7 +266,7 @@
 }
 
 .filtro-pill {
-  padding: 8px 17px;
+  padding: 6px 15px;
   border-radius: 999px;
   border: 1px solid #d5d9e8;
   background: #ffffff;
@@ -314,7 +314,7 @@
 .alertas-sections {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 10px;
 }
 
 .alerta-panel {
@@ -326,7 +326,7 @@
 }
 
 .alerta-panel-head {
-  padding: 15px 20px 6px;
+  padding: 11px 18px 4px;
   background: #ffffff;
 }
 
@@ -346,7 +346,7 @@
 
 .alerta-table-scroll {
   overflow-x: auto;
-  padding: 8px 20px 14px;
+  padding: 6px 18px 10px;
 }
 
 .alerta-table {
@@ -356,7 +356,7 @@
 }
 
 .alerta-table th {
-  padding: 11px 14px;
+  padding: 8px 12px;
   text-align: left;
   font-size: 0.72rem;
   font-weight: 800;

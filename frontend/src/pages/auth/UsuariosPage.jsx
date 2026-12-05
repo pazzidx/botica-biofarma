@@ -4,12 +4,14 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  LogIn,
   Pencil,
   Power,
   RefreshCw,
   Search,
   ShieldCheck,
   Trash2,
+  User,
   UserPlus,
   Users,
   X,
@@ -27,14 +29,18 @@ import { formatearFechaHoraCorta } from '../../utils/dateFormatUtils';
 import {
   formatearNombrePropio,
   INITIAL_USUARIO_FORM,
+  validarCampoNombre,
   validarFormularioEdicion,
   validarFormularioRegistro,
 } from './usuariosFormUtils';
 import './UsuariosPage.css';
 
+const ITEMS_PER_PAGE = 8;
+
 export default function UsuariosPage() {
   const { usuario: usuarioSesion } = useAuth();
 
+  const [activeTab, setActiveTab] = useState('listado');
   const [form, setForm] = useState(INITIAL_USUARIO_FORM);
   const [fieldErrors, setFieldErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
@@ -43,6 +49,8 @@ export default function UsuariosPage() {
   const [usuarios, setUsuarios] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
   const [busqueda, setBusqueda] = useState('');
+  const [filtroRol, setFiltroRol] = useState('TODOS');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [editingUser, setEditingUser] = useState(null);
   const [editForm, setEditForm] = useState({ nombres: '', apellidos: '' });
@@ -148,6 +156,8 @@ export default function UsuariosPage() {
       setFieldErrors({});
       setShowPassword(false);
       setUsuarios((prev) => [creado, ...prev]);
+      setCurrentPage(1);
+      setActiveTab('listado');
       setFeedback({
         type: 'success',
         message: `Trabajador "${creado.codigoUsuario}" registrado correctamente.`,
@@ -287,16 +297,31 @@ export default function UsuariosPage() {
 
   const usuariosFiltrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    if (!q) return usuarios;
     return usuarios.filter((u) => {
+      if (filtroRol !== 'TODOS' && u.rol !== filtroRol) {
+        return false;
+      }
+      if (!q) return true;
       const fullName = `${u.nombres} ${u.apellidos}`.toLowerCase();
       return (
         u.codigoUsuario.toLowerCase().includes(q) ||
         fullName.includes(q) ||
+        formatearRol(u.rol).toLowerCase().includes(q) ||
         u.rol.toLowerCase().includes(q)
       );
     });
-  }, [usuarios, busqueda]);
+  }, [usuarios, busqueda, filtroRol]);
+
+  const totalPages = Math.max(1, Math.ceil(usuariosFiltrados.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const usuariosPaginados = useMemo(() => {
+    const start = (safePage - 1) * ITEMS_PER_PAGE;
+    return usuariosFiltrados.slice(start, start + ITEMS_PER_PAGE);
+  }, [usuariosFiltrados, safePage]);
+
+  const rangoInicio = usuariosFiltrados.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1;
+  const rangoFin = Math.min(safePage * ITEMS_PER_PAGE, usuariosFiltrados.length);
 
   const resumenRoles = useMemo(() => {
     return usuarios.reduce(
@@ -314,26 +339,46 @@ export default function UsuariosPage() {
       <header className="usuarios-header">
         <div className="brand-block">
           <div className="brand-badge">
-            <ShieldCheck size={22} aria-hidden="true" />
+            <Users size={24} aria-hidden="true" />
           </div>
           <div>
-            <span className="brand-eyebrow">Botica Biofarma · Épica 01 (HU-01)</span>
+            <span className="brand-eyebrow">Botica Biofarma</span>
             <h1>Registro y Gestión de Usuarios</h1>
+            <p className="brand-subtitle">
+              Administra las cuentas del personal, sus roles y accesos al sistema.
+            </p>
           </div>
         </div>
 
         <div className="header-stats" aria-label="Resumen de cuentas registradas">
-          <div className="stat-chip">
-            <span className="stat-label">Total cuentas</span>
-            <strong className="stat-value">{usuarios.length}</strong>
+          <div className="stat-chip stat-chip--total">
+            <div className="stat-chip-icon">
+              <Users size={18} aria-hidden="true" />
+            </div>
+            <div className="stat-chip-copy">
+              <span className="stat-label">Total cuentas</span>
+              <strong className="stat-value">{usuarios.length}</strong>
+            </div>
           </div>
-          <div className="stat-chip">
-            <span className="stat-label">Administradores</span>
-            <strong className="stat-value">{resumenRoles.administradoras}</strong>
+
+          <div className="stat-chip stat-chip--admin">
+            <div className="stat-chip-icon">
+              <ShieldCheck size={18} aria-hidden="true" />
+            </div>
+            <div className="stat-chip-copy">
+              <span className="stat-label">Administradores</span>
+              <strong className="stat-value">{resumenRoles.administradoras}</strong>
+            </div>
           </div>
-          <div className="stat-chip">
-            <span className="stat-label">Trabajadores</span>
-            <strong className="stat-value">{resumenRoles.trabajadoras}</strong>
+
+          <div className="stat-chip stat-chip--worker">
+            <div className="stat-chip-icon">
+              <User size={18} aria-hidden="true" />
+            </div>
+            <div className="stat-chip-copy">
+              <span className="stat-label">Trabajadores</span>
+              <strong className="stat-value">{resumenRoles.trabajadoras}</strong>
+            </div>
           </div>
         </div>
       </header>
@@ -352,10 +397,236 @@ export default function UsuariosPage() {
         </div>
       )}
 
-      <main className="usuarios-grid">
-        <section className="panel-card" aria-labelledby="titulo-registro">
+      <div className="usuarios-tabs" role="tablist" aria-label="Vistas de gestión de usuarios">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'listado'}
+          className={`usuarios-tab ${activeTab === 'listado' ? 'is-active' : ''}`}
+          onClick={() => setActiveTab('listado')}
+        >
+          <Users size={16} aria-hidden="true" />
+          <span>Cuentas Registradas ({usuarios.length})</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'registro'}
+          className={`usuarios-tab ${activeTab === 'registro' ? 'is-active' : ''}`}
+          onClick={() => setActiveTab('registro')}
+        >
+          <UserPlus size={16} aria-hidden="true" />
+          <span>Nueva Cuenta de Trabajador</span>
+        </button>
+      </div>
+
+      {activeTab === 'listado' ? (
+        <section className="panel-card" aria-labelledby="titulo-listado">
+          <div className="usuarios-toolbar">
+            <div className="panel-heading">
+              <Users size={22} aria-hidden="true" />
+              <div>
+                <h2 id="titulo-listado">Cuentas Registradas</h2>
+                <p>Personal autorizado en Botica Biofarma.</p>
+              </div>
+            </div>
+
+            <div className="toolbar-controls">
+              <div className="search-bar">
+                <Search size={17} aria-hidden="true" />
+                <input
+                  type="search"
+                  placeholder="Buscar por código, nombre o rol..."
+                  value={busqueda}
+                  onChange={(e) => {
+                    setBusqueda(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  aria-label="Buscar usuarios"
+                />
+              </div>
+
+              <select
+                className="role-filter-select"
+                value={filtroRol}
+                onChange={(e) => {
+                  setFiltroRol(e.target.value);
+                  setCurrentPage(1);
+                }}
+                aria-label="Filtrar por rol"
+              >
+                <option value="TODOS">Todos los roles</option>
+                <option value="ADMINISTRADORA">Administradores</option>
+                <option value="TRABAJADORA">Trabajadores</option>
+              </select>
+
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={cargarUsuarios}
+                disabled={loadingList}
+              >
+                <RefreshCw size={16} className={loadingList ? 'spin' : ''} aria-hidden="true" />
+                Actualizar
+              </button>
+            </div>
+          </div>
+
+          <div className="table-scroll">
+            {loadingList ? (
+              <div className="empty-state">Cargando usuarios...</div>
+            ) : usuariosFiltrados.length === 0 ? (
+              <div className="empty-state">
+                {busqueda.trim() || filtroRol !== 'TODOS'
+                  ? 'No se encontraron usuarios que coincidan con el filtro.'
+                  : 'Aún no hay usuarios registrados.'}
+              </div>
+            ) : (
+              <table className="usuarios-table">
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Personal</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th>Registro</th>
+                    <th className="th-actions">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {usuariosPaginados.map((user) => {
+                    const protegido = esCuentaProtegida(user);
+                    const ocupado = processingActionId === user.idUsuario;
+
+                    return (
+                      <tr key={user.idUsuario}>
+                        <td>
+                          <code className="code-pill">{user.codigoUsuario}</code>
+                        </td>
+                        <td>
+                          <div className="person-cell">
+                            <span className="person-name">
+                              {user.nombres} {user.apellidos}
+                            </span>
+                            {!protegido && (
+                              <button
+                                type="button"
+                                className="icon-edit-btn"
+                                onClick={() => abrirModalEdicion(user)}
+                                title={`Editar nombres y apellidos de ${user.codigoUsuario}`}
+                                aria-label={`Editar datos personales de ${user.nombres} ${user.apellidos}`}
+                              >
+                                <Pencil size={13} aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                        <td>
+                          <span
+                            className={`role-badge ${
+                              user.rol === 'ADMINISTRADORA' ? 'role-admin' : 'role-worker'
+                            }`}
+                          >
+                            {formatearRol(user.rol)}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`status-dot ${user.activo ? 'is-active' : 'is-inactive'}`}>
+                            {user.activo ? 'Activo' : 'Inactivo'}
+                          </span>
+                        </td>
+                        <td className="date-cell">{formatearFechaHoraCorta(user.fechaCreacion)}</td>
+                        <td className="actions-cell">
+                          {protegido ? (
+                            <span className="session-badge">
+                              <LogIn size={14} aria-hidden="true" />
+                              Sesión actual
+                            </span>
+                          ) : (
+                            <div className="actions-group">
+                              <button
+                                type="button"
+                                className="action-btn action-edit"
+                                onClick={() => abrirModalEdicion(user)}
+                                disabled={ocupado}
+                              >
+                                <Pencil size={14} aria-hidden="true" />
+                                Editar
+                              </button>
+                              {user.activo ? (
+                                <button
+                                  type="button"
+                                  className="action-btn action-delete"
+                                  onClick={() => setConfirmDeleteUser(user)}
+                                  disabled={ocupado}
+                                >
+                                  <Trash2 size={14} aria-hidden="true" />
+                                  Eliminar
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="action-btn action-activate"
+                                  onClick={() => handleActivar(user)}
+                                  disabled={ocupado}
+                                >
+                                  <Power size={14} aria-hidden="true" />
+                                  Activar
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          {!loadingList && usuariosFiltrados.length > 0 && (
+            <div className="pagination-footer">
+              <span className="pagination-summary">
+                Mostrando {rangoInicio}–{rangoFin} de {usuariosFiltrados.length} cuentas
+              </span>
+              <div className="pagination-controls" aria-label="Paginación de usuarios">
+                <button
+                  type="button"
+                  className="page-btn"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                >
+                  Anterior
+                </button>
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                  <button
+                    key={pageNum}
+                    type="button"
+                    className={`page-btn page-num ${pageNum === safePage ? 'is-current' : ''}`}
+                    onClick={() => setCurrentPage(pageNum)}
+                    aria-current={pageNum === safePage ? 'page' : undefined}
+                  >
+                    {pageNum}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="page-btn"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Siguiente
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      ) : (
+        <section className="panel-card panel-card--form" aria-labelledby="titulo-registro">
           <div className="panel-heading">
-            <UserPlus size={20} aria-hidden="true" />
+            <UserPlus size={22} aria-hidden="true" />
             <div>
               <h2 id="titulo-registro">Nueva Cuenta de Trabajador</h2>
               <p>Complete los datos para habilitar un acceso de mostrador con contraseña cifrada.</p>
@@ -363,22 +634,50 @@ export default function UsuariosPage() {
           </div>
 
           <form className="usuario-form" onSubmit={handleSubmit} noValidate>
-            <div className="form-field">
-              <label htmlFor="codigoUsuario">Código de usuario *</label>
-              <input
-                id="codigoUsuario"
-                name="codigoUsuario"
-                type="text"
-                maxLength={30}
-                autoComplete="off"
-                placeholder="Ej. trab.lucia"
-                value={form.codigoUsuario}
-                onChange={handleChange}
-                aria-invalid={Boolean(fieldErrors.codigoUsuario)}
-              />
-              {fieldErrors.codigoUsuario && (
-                <span className="field-error">{fieldErrors.codigoUsuario}</span>
-              )}
+            <div className="form-row-two">
+              <div className="form-field">
+                <label htmlFor="codigoUsuario">Código de usuario *</label>
+                <input
+                  id="codigoUsuario"
+                  name="codigoUsuario"
+                  type="text"
+                  maxLength={30}
+                  autoComplete="off"
+                  placeholder="Ej. trab.lucia"
+                  value={form.codigoUsuario}
+                  onChange={handleChange}
+                  aria-invalid={Boolean(fieldErrors.codigoUsuario)}
+                />
+                {fieldErrors.codigoUsuario && (
+                  <span className="field-error">{fieldErrors.codigoUsuario}</span>
+                )}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="password">Contraseña temporal *</label>
+                <div className="password-input-wrap">
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    maxLength={100}
+                    autoComplete="new-password"
+                    placeholder="Mínimo 6 caracteres"
+                    value={form.password}
+                    onChange={handleChange}
+                    aria-invalid={Boolean(fieldErrors.password)}
+                  />
+                  <button
+                    type="button"
+                    className="toggle-password-btn"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+                {fieldErrors.password && <span className="field-error">{fieldErrors.password}</span>}
+              </div>
             </div>
 
             <div className="form-row-two">
@@ -416,32 +715,6 @@ export default function UsuariosPage() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="password">Contraseña temporal *</label>
-              <div className="password-input-wrap">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  maxLength={100}
-                  autoComplete="new-password"
-                  placeholder="Mínimo 6 caracteres"
-                  value={form.password}
-                  onChange={handleChange}
-                  aria-invalid={Boolean(fieldErrors.password)}
-                />
-                <button
-                  type="button"
-                  className="toggle-password-btn"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-              {fieldErrors.password && <span className="field-error">{fieldErrors.password}</span>}
-            </div>
-
-            <div className="form-field">
               <span className="fixed-role-label">Rol asignado</span>
               <div className="fixed-role-badge" aria-label="Rol fijo asignado">
                 <ShieldCheck size={16} aria-hidden="true" />
@@ -449,143 +722,23 @@ export default function UsuariosPage() {
               </div>
             </div>
 
-            <button type="submit" className="primary-btn" disabled={submitting}>
-              <UserPlus size={18} aria-hidden="true" />
-              {submitting ? 'Registrando cuenta...' : 'Registrar Trabajador'}
-            </button>
+            <div className="form-footer-actions">
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => setActiveTab('listado')}
+                disabled={submitting}
+              >
+                Volver al listado
+              </button>
+              <button type="submit" className="primary-btn" disabled={submitting}>
+                <UserPlus size={18} aria-hidden="true" />
+                {submitting ? 'Registrando cuenta...' : 'Registrar Trabajador'}
+              </button>
+            </div>
           </form>
         </section>
-
-        <section className="panel-card" aria-labelledby="titulo-listado">
-          <div className="panel-heading-row">
-            <div className="panel-heading">
-              <Users size={20} aria-hidden="true" />
-              <div>
-                <h2 id="titulo-listado">Cuentas Registradas</h2>
-                <p>Personal autorizado en Botica Biofarma.</p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={cargarUsuarios}
-              disabled={loadingList}
-            >
-              <RefreshCw size={16} className={loadingList ? 'spin' : ''} aria-hidden="true" />
-              Actualizar
-            </button>
-          </div>
-
-          <div className="search-bar">
-            <Search size={18} aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Buscar por código, nombre o rol..."
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              aria-label="Buscar usuarios"
-            />
-          </div>
-
-          <div className="table-scroll">
-            {loadingList ? (
-              <div className="empty-state">Cargando usuarios...</div>
-            ) : usuariosFiltrados.length === 0 ? (
-              <div className="empty-state">
-                {busqueda.trim()
-                  ? 'No se encontraron usuarios que coincidan con la búsqueda.'
-                  : 'Aún no hay usuarios registrados.'}
-              </div>
-            ) : (
-              <table className="usuarios-table">
-                <thead>
-                  <tr>
-                    <th>Código</th>
-                    <th>Personal</th>
-                    <th>Rol</th>
-                    <th>Estado</th>
-                    <th>Registro</th>
-                    <th>Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {usuariosFiltrados.map((user) => {
-                    const protegido = esCuentaProtegida(user);
-                    const ocupado = processingActionId === user.idUsuario;
-
-                    return (
-                      <tr key={user.idUsuario}>
-                        <td>
-                          <code className="code-pill">{user.codigoUsuario}</code>
-                        </td>
-                        <td>
-                          <div className="person-cell">
-                            <span className="person-name">
-                              {user.nombres} {user.apellidos}
-                            </span>
-                            {!protegido && (
-                              <button
-                                type="button"
-                                className="icon-edit-btn"
-                                onClick={() => abrirModalEdicion(user)}
-                                title={`Editar nombres y apellidos de ${user.codigoUsuario}`}
-                                aria-label={`Editar datos personales de ${user.nombres} ${user.apellidos}`}
-                              >
-                                <Pencil size={14} aria-hidden="true" />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <span
-                            className={`role-badge ${
-                              user.rol === 'ADMINISTRADORA' ? 'role-admin' : 'role-worker'
-                            }`}
-                          >
-                            {formatearRol(user.rol)}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={`status-dot ${user.activo ? 'is-active' : 'is-inactive'}`}>
-                            {user.activo ? 'Activo' : 'Inactivo'}
-                          </span>
-                        </td>
-                        <td className="date-cell">{formatearFechaHoraCorta(user.fechaCreacion)}</td>
-                        <td className="actions-cell">
-                          {protegido ? (
-                            <span className="session-badge">Sesión actual</span>
-                          ) : user.activo ? (
-                            <button
-                              type="button"
-                              className="action-btn action-delete"
-                              onClick={() => setConfirmDeleteUser(user)}
-                              disabled={ocupado}
-                            >
-                              <Trash2 size={14} aria-hidden="true" />
-                              Eliminar
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="action-btn action-activate"
-                              onClick={() => handleActivar(user)}
-                              disabled={ocupado}
-                            >
-                              <Power size={14} aria-hidden="true" />
-                              Activar
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </section>
-      </main>
+      )}
 
       {editingUser && (
         <div className="modal-backdrop" role="presentation" onClick={cerrarModalEdicion}>

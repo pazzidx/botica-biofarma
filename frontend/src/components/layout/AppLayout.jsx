@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   BellRing,
+  Crown,
   Home,
   LogOut,
   Menu,
@@ -14,7 +15,7 @@ import {
   Search,
   ShoppingCart,
   Tag,
-  User,
+  UserCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -81,7 +82,8 @@ export default function AppLayout() {
 
   return (
     <div className="layout-shell">
-      <header className="layout-navbar">
+      <div className="layout-navbar-sticky">
+        <header className="layout-navbar">
         <div className="nav-container">
           <div className="nav-left-group">
             <button
@@ -111,16 +113,20 @@ export default function AppLayout() {
 
           <div className="nav-user-section">
             <div className="user-profile-chip" title={`Usuario: ${usuario?.codigoUsuario || ''}`}>
-              <div className="user-avatar" aria-hidden="true">
-                <User size={17} strokeWidth={2} />
-              </div>
               <div className="user-info">
                 <span className="user-name">{nombreCompleto}</span>
                 <span className={`role-badge ${isAdmin ? 'role-admin' : 'role-trabajadora'}`}>
-                  {formatearRol(rol)}
+                  {isAdmin ? (
+                    <Crown size={11} strokeWidth={2.3} aria-hidden="true" />
+                  ) : (
+                    <UserCheck size={11} strokeWidth={2.3} aria-hidden="true" />
+                  )}
+                  <span>{formatearRol(rol)}</span>
                 </span>
               </div>
             </div>
+
+            <span className="nav-user-divider" aria-hidden="true" />
 
             <button
               type="button"
@@ -134,7 +140,8 @@ export default function AppLayout() {
             </button>
           </div>
         </div>
-      </header>
+        </header>
+      </div>
 
       <div className="layout-body">
         {menuAbierto && (
@@ -358,14 +365,28 @@ export default function AppLayout() {
             aria-labelledby="modal-logout-title"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="logout-modal-header">
-              <div className="logout-modal-title-wrap">
-                <div className="logout-modal-icon" aria-hidden="true">
-                  <LogOut size={18} />
-                </div>
-                <div>
-                  <h3 id="modal-logout-title">Confirmar cierre de sesión</h3>
-                  <p>{nombreCompleto}</p>
+            <svg
+              className="logout-modal-corner"
+              viewBox="0 0 140 54"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path d="M0 10 C42 28, 92 42, 138 54 L0 54 Z" fill="#1d2353" />
+              <path d="M0 16 C40 32, 88 45, 132 54" fill="none" stroke="#FFDC00" strokeWidth="4" strokeLinecap="round" />
+              <path d="M0 22 C36 37, 82 47, 124 54 L0 54 Z" fill="#E60026" />
+            </svg>
+
+            <div className="logout-modal-topbar">
+              <div className="logout-modal-brand">
+                <img
+                  src={logoBiofarmaNavidad}
+                  alt=""
+                  aria-hidden="true"
+                  className="logout-modal-logo"
+                />
+                <div className="logout-modal-brand-text">
+                  <strong>Botica Biofarma</strong>
+                  <span>SISTEMA POS &amp; INVENTARIO</span>
                 </div>
               </div>
               <button
@@ -375,13 +396,23 @@ export default function AppLayout() {
                 disabled={cerrandoSesion}
                 aria-label="Cancelar cierre de sesión"
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
 
+            <div className="logout-modal-header">
+              <div className="logout-modal-icon" aria-hidden="true">
+                <LogOut size={22} strokeWidth={2} />
+              </div>
+              <div className="logout-modal-title-copy">
+                <h3 id="modal-logout-title">Confirmar cierre de sesión</h3>
+                <p>{nombreCompleto}</p>
+              </div>
+            </div>
+
             <p className="logout-modal-copy">
-              ¿Está seguro de que desea cerrar su sesión actual en Botica Biofarma? Tendrá que
-              iniciar sesión nuevamente para acceder al sistema.
+              ¿Está seguro de que desea cerrar su sesión actual en <strong>Botica Biofarma</strong>?
+              Tendrá que iniciar sesión nuevamente para acceder al sistema.
             </p>
 
             <div className="logout-modal-actions">
@@ -391,6 +422,7 @@ export default function AppLayout() {
                 onClick={() => setConfirmLogoutOpen(false)}
                 disabled={cerrandoSesion}
               >
+                <X size={15} aria-hidden="true" />
                 Cancelar
               </button>
               <button

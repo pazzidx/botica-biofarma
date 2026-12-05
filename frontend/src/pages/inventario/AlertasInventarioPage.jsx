@@ -109,7 +109,6 @@ export default function AlertasInventarioPage() {
             <Bell size={24} strokeWidth={2} />
           </div>
           <div className="alertas-brand-copy">
-            <span className="alertas-eyebrow">Épica 02 · HU-07</span>
             <h1 className="alertas-title">Alertas Preventivas de Inventario</h1>
             <p className="alertas-subtitle">
               Monitoreo de medicamentos en stock mínimo y lotes vencidos o próximos a vencer (30, 15 y 7 días).

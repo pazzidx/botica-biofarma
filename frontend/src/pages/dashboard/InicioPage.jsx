@@ -8,17 +8,12 @@ import {
   Package,
   Receipt,
   Search,
-  Shield,
   ShoppingBag,
   TrendingUp,
-  UserCheck,
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import bannerPharmacyImg from '../../assets/dashboard-banner-pharmacy.png';
-import illusUsersImg from '../../assets/dashboard-illus-users.png';
-import illusBellImg from '../../assets/dashboard-illus-bell.png';
-import illusPosImg from '../../assets/dashboard-illus-pos.png';
 import pharmacyShelvesBg from '../../assets/login-pharmacy-shelves.jpg';
 import './InicioPage.css';
 
@@ -31,7 +26,7 @@ function obtenerFechaLimaFormateada() {
 }
 
 export default function InicioPage() {
-  const { usuario, rol, isAdmin } = useAuth();
+  const { usuario, isAdmin } = useAuth();
   const fechaHoy = useMemo(() => obtenerFechaLimaFormateada(), []);
   const primerNombre = usuario?.nombres?.trim() || 'Usuario';
 
@@ -111,18 +106,6 @@ export default function InicioPage() {
             className="bf-banner-illustration"
           />
         </header>
-
-        <div className="welcome-chip">
-          <div className="welcome-chip-inner">
-            <div className="chip-icon" aria-hidden="true">
-              {isAdmin ? <Shield size={23} strokeWidth={2.1} /> : <UserCheck size={23} strokeWidth={2.1} />}
-            </div>
-            <div className="chip-meta">
-              <span className="chip-label">Rol Asignado</span>
-              <span className="chip-value">{rol}</span>
-            </div>
-          </div>
-        </div>
       </section>
 
       <section className="inicio-cards-grid" aria-label="Módulos del sistema">
@@ -146,12 +129,6 @@ export default function InicioPage() {
                     estados de acceso y asignación de roles del sistema.
                   </p>
                 </div>
-                <img
-                  src={illusUsersImg}
-                  alt=""
-                  aria-hidden="true"
-                  className="card-illus card-illus--users"
-                />
               </div>
               <Link to="/usuarios" className="card-action-btn">
                 <span>Administrar usuarios</span>
@@ -177,12 +154,6 @@ export default function InicioPage() {
                     (30, 15 y 7 días).
                   </p>
                 </div>
-                <img
-                  src={illusBellImg}
-                  alt=""
-                  aria-hidden="true"
-                  className="card-illus card-illus--bell"
-                />
               </div>
               <Link to="/alertas" className="card-action-btn">
                 <span>Ver alertas de inventario</span>
@@ -207,12 +178,6 @@ export default function InicioPage() {
                     Busque medicamentos y confirme ventas en mostrador.
                   </p>
                 </div>
-                <img
-                  src={illusPosImg}
-                  alt=""
-                  aria-hidden="true"
-                  className="card-illus card-illus--pos"
-                />
               </div>
               <Link to="/ventas/nueva" className="card-action-btn">
                 <span>Nueva venta</span>
@@ -261,9 +226,8 @@ export default function InicioPage() {
                 <div className="card-copy">
                   <h2 className="card-title">Turno de Atención Activo</h2>
                   <p className="card-desc">
-                    Su cuenta está habilitada para registrar ventas y atender al público en
-                    mostrador. La trazabilidad de sus operaciones se asociará automáticamente
-                    a su código de usuario.
+                    Cuenta habilitada para registrar ventas en mostrador con trazabilidad
+                    automática asociada a su código de usuario.
                   </p>
                 </div>
               </div>
@@ -290,12 +254,6 @@ export default function InicioPage() {
                     disponibilidad y precio en tiempo real.
                   </p>
                 </div>
-                <img
-                  src={illusBellImg}
-                  alt=""
-                  aria-hidden="true"
-                  className="card-illus card-illus--bell"
-                />
               </div>
               <Link to="/medicamentos/consulta" className="card-action-btn">
                 <span>Consultar medicamentos</span>
@@ -320,12 +278,6 @@ export default function InicioPage() {
                     Busque medicamentos y confirme ventas en mostrador.
                   </p>
                 </div>
-                <img
-                  src={illusPosImg}
-                  alt=""
-                  aria-hidden="true"
-                  className="card-illus card-illus--pos"
-                />
               </div>
               <Link to="/ventas/nueva" className="card-action-btn">
                 <span>Nueva venta</span>

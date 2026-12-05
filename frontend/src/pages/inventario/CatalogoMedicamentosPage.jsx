@@ -172,7 +172,7 @@ export default function CatalogoMedicamentosPage() {
             <Pill size={24} strokeWidth={2} />
           </div>
           <div className="brand-copy">
-            <span className="brand-eyebrow">Botica Biofarma · HU-04</span>
+            <span className="brand-eyebrow">Botica Biofarma</span>
             <h1>Catálogo de Medicamentos</h1>
           </div>
         </div>

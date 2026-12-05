@@ -4,12 +4,12 @@
 
 .inicio-shell {
   max-width: 1360px;
-  height: calc(100vh - 75px);
-  max-height: calc(100vh - 75px);
+  height: calc(100vh - 85px);
+  max-height: calc(100vh - 85px);
   overflow: hidden;
   box-sizing: border-box;
   margin: 0 auto;
-  padding: clamp(10px, 1.8vh, 20px) clamp(16px, 2vw, 24px);
+  padding: clamp(8px, 1.4vh, 16px) clamp(16px, 2vw, 24px) clamp(10px, 1.6vh, 16px);
   display: flex;
   flex-direction: column;
   gap: clamp(10px, 1.8vh, 18px);
@@ -22,8 +22,7 @@
  * --------------------------------------------------------------------------- */
 .inicio-hero-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 288px;
-  gap: clamp(12px, 1.6vw, 18px);
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   flex-shrink: 0;
 }
@@ -213,27 +212,20 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: clamp(8px, 1.2vh, 12px);
   min-height: 0;
-  padding: clamp(12px, 2vh, 22px) clamp(16px, 1.8vw, 24px);
-  background: linear-gradient(155deg, #ffffff 0%, #f8f9fe 72%, #f1f3fc 100%);
+  padding: clamp(14px, 2vh, 20px) clamp(18px, 1.8vw, 24px);
+  background: #ffffff;
   border: 1px solid #e3e7f5;
-  border-radius: 20px;
-  box-shadow: 0 12px 28px rgba(25, 27, 61, 0.06);
+  border-radius: 18px;
+  box-shadow: 0 8px 22px rgba(25, 27, 61, 0.05);
   overflow: hidden;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .action-card::after {
-  content: '';
-  position: absolute;
-  right: -28px;
-  top: -28px;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(215, 222, 250, 0.42) 0%, transparent 72%);
-  pointer-events: none;
+  display: none;
 }
 
 .action-card.is-active-module:hover {
@@ -248,7 +240,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: clamp(6px, 1.2vh, 14px);
+  margin-bottom: 0;
 }
 
 .card-icon {
@@ -261,9 +253,10 @@
 }
 
 .card-icon.is-primary {
-  background: linear-gradient(135deg, #3c61d6 0%, #243898 55%, #1d1e5a 100%);
-  color: #ffffff;
-  box-shadow: 0 8px 18px rgba(36, 56, 152, 0.28);
+  background: #eef3ff;
+  border: 1px solid #dce5fa;
+  color: #192b6d;
+  box-shadow: none;
 }
 
 .badge-ready {
@@ -304,19 +297,19 @@
 }
 
 .card-title {
-  margin: 0 0 clamp(4px, 0.8vh, 8px);
-  font-size: clamp(1.04rem, 1.85vh, 1.2rem);
+  margin: 0 0 clamp(4px, 0.7vh, 7px);
+  font-size: clamp(1.32rem, 2.45vh, 1.6rem);
   font-weight: 800;
   color: var(--bf-corp-ink, #191b3d);
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
 }
 
 .card-desc {
   margin: 0;
-  font-size: clamp(0.8rem, 1.35vh, 0.87rem);
+  font-size: clamp(0.86rem, 1.48vh, 0.96rem);
   color: var(--bf-corp-muted, #62677f);
-  line-height: 1.44;
+  line-height: 1.38;
 }
 
 .card-illus {
@@ -344,6 +337,7 @@
 .card-action-btn {
   position: relative;
   z-index: 1;
+  margin-top: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -369,10 +363,11 @@
 .card-note {
   position: relative;
   z-index: 1;
+  margin-top: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 14px;
+  padding: 9px 14px;
   border-radius: 12px;
   background: #f0f3fc;
   border: 1px solid #dce3f6;
@@ -405,13 +400,8 @@
  * --------------------------------------------------------------------------- */
 @media (max-width: 1380px) {
   .inicio-shell {
-    padding: 14px 20px 18px;
-    gap: 14px;
-  }
-
-  .inicio-hero-row {
-    grid-template-columns: minmax(0, 1fr) 272px;
-    gap: 14px;
+    padding: 10px 20px 14px;
+    gap: 12px;
   }
 
   .inicio-welcome-banner {

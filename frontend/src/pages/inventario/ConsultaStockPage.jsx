@@ -2,9 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
-  Clock,
   FileWarning,
-  Keyboard,
   Layers,
   Package,
   PackageX,
@@ -33,7 +31,6 @@ export default function ConsultaStockPage() {
   const [loading, setLoading] = useState(true);
   const [validationError, setValidationError] = useState('');
   const [requestError, setRequestError] = useState('');
-  const [tiempoRespuestaMs, setTiempoRespuestaMs] = useState(null);
 
   const inputRef = useRef(null);
   const abortControllerRef = useRef(null);
@@ -58,7 +55,6 @@ export default function ConsultaStockPage() {
     setValidationError('');
     setRequestError('');
     setLoading(true);
-    const inicio = performance.now();
 
     try {
       const data = await buscarDisponibilidadMedicamentos(limpio || undefined, controller.signal);
@@ -66,7 +62,6 @@ export default function ConsultaStockPage() {
       setPaginaActual(1);
       setTerminoConsultado(limpio);
       setHaBuscado(true);
-      setTiempoRespuestaMs(Math.round(performance.now() - inicio));
     } catch (err) {
       if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
         return;
@@ -88,7 +83,6 @@ export default function ConsultaStockPage() {
   useEffect(() => {
     const controller = new AbortController();
     abortControllerRef.current = controller;
-    const inicio = performance.now();
 
     buscarDisponibilidadMedicamentos(undefined, controller.signal)
       .then((data) => {
@@ -98,7 +92,6 @@ export default function ConsultaStockPage() {
         setTerminoConsultado('');
         setHaBuscado(true);
         setRequestError('');
-        setTiempoRespuestaMs(Math.round(performance.now() - inicio));
       })
       .catch((err) => {
         if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
@@ -274,7 +267,7 @@ export default function ConsultaStockPage() {
               autoFocus
               maxLength={160}
               aria-invalid={Boolean(validationError)}
-              aria-describedby={validationError ? 'busqueda-error' : 'busqueda-ayuda'}
+              aria-describedby={validationError ? 'busqueda-error' : undefined}
             />
             {termino && (
               <button
@@ -295,28 +288,14 @@ export default function ConsultaStockPage() {
           </button>
         </form>
 
-        <div className="consulta-meta-bar">
-          {validationError ? (
+        {validationError && (
+          <div className="consulta-meta-bar">
             <span id="busqueda-error" className="consulta-validation-msg" role="alert">
               <AlertCircle size={15} />
               {validationError}
             </span>
-          ) : (
-            <span id="busqueda-ayuda" className="consulta-help-msg">
-              <Keyboard size={15} className="consulta-meta-icon" aria-hidden="true" />
-              <span>
-                Atajo rápido: presione <kbd>/</kbd> o <kbd>Ctrl</kbd> + <kbd>K</kbd> para enfocar el buscador.
-              </span>
-            </span>
-          )}
-
-          {tiempoRespuestaMs !== null && haBuscado && !loading && !requestError && (
-            <span className="consulta-latency">
-              <Clock size={14} aria-hidden="true" />
-              <span>Consulta en {tiempoRespuestaMs} ms</span>
-            </span>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
       {requestError && (

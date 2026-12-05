@@ -21,6 +21,8 @@ import {
 } from './reporteDiarioUtils';
 import './ReporteDiarioPage.css';
 
+const ITEMS_PER_PAGE = 8;
+
 const FILTROS_ESTADO = [
   { id: 'TODOS', label: 'Todos' },
   { id: 'Normal', label: 'Normal' },
@@ -36,6 +38,7 @@ export default function ReporteDiarioPage() {
   const [error, setError] = useState('');
   const [busquedaInventario, setBusquedaInventario] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('TODOS');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const cargarReporte = useCallback(async (fechaConsulta) => {
     setLoading(true);
@@ -43,6 +46,7 @@ export default function ReporteDiarioPage() {
     try {
       const data = await obtenerReporteDiario(fechaConsulta);
       setReporte(data);
+      setCurrentPage(1);
     } catch (err) {
       setError(err?.message || 'No se pudo generar el reporte diario consolidado.');
     } finally {
@@ -96,15 +100,30 @@ export default function ReporteDiarioPage() {
     [reporte, busquedaInventario, filtroEstado]
   );
 
+  const totalPages = Math.max(1, Math.ceil(inventarioFiltrado.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const inventarioPaginado = useMemo(() => {
+    const start = (safePage - 1) * ITEMS_PER_PAGE;
+    return inventarioFiltrado.slice(start, start + ITEMS_PER_PAGE);
+  }, [inventarioFiltrado, safePage]);
+
+  const rangoInicio = inventarioFiltrado.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1;
+  const rangoFin = Math.min(safePage * ITEMS_PER_PAGE, inventarioFiltrado.length);
+
   return (
     <div className="reporte-page">
       <header className="reporte-header">
-        <div>
-          <span className="reporte-eyebrow">Épica 04 · HU-12</span>
-          <h1 className="reporte-title">Reporte Diario Consolidado</h1>
-          <p className="reporte-subtitle">
-            Consolidado económico de ventas, recaudación por trabajadora y existencias vigentes al cierre.
-          </p>
+        <div className="reporte-header-brand">
+          <div className="reporte-header-badge">
+            <BarChart3 size={24} aria-hidden="true" />
+          </div>
+          <div>
+            <h1 className="reporte-title">Reporte Diario Consolidado</h1>
+            <p className="reporte-subtitle">
+              Consolidado económico de ventas, recaudación por trabajadora y existencias vigentes al cierre.
+            </p>
+          </div>
         </div>
 
         <div className="reporte-header-actions no-print">
@@ -286,7 +305,10 @@ export default function ReporteDiarioPage() {
                     type="search"
                     placeholder="Buscar código o medicamento..."
                     value={busquedaInventario}
-                    onChange={(e) => setBusquedaInventario(e.target.value)}
+                    onChange={(e) => {
+                      setBusquedaInventario(e.target.value);
+                      setCurrentPage(1);
+                    }}
                     aria-label="Buscar medicamento en el inventario al cierre"
                   />
                 </div>
@@ -297,7 +319,10 @@ export default function ReporteDiarioPage() {
                       key={f.id}
                       type="button"
                       className={`estado-pill-btn ${filtroEstado === f.id ? 'is-active' : ''}`}
-                      onClick={() => setFiltroEstado(f.id)}
+                      onClick={() => {
+                        setFiltroEstado(f.id);
+                        setCurrentPage(1);
+                      }}
                     >
                       {f.label}
                     </button>
@@ -324,7 +349,7 @@ export default function ReporteDiarioPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {inventarioFiltrado.map((med) => (
+                    {inventarioPaginado.map((med) => (
                       <tr key={med.idProducto ?? med.codigo}>
                         <td>
                           <code className="codigo-chip">{med.codigo}</code>
@@ -347,6 +372,45 @@ export default function ReporteDiarioPage() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            )}
+
+            {inventarioFiltrado.length > 0 && (
+              <div className="reporte-pagination-footer no-print">
+                <span className="reporte-pagination-summary">
+                  Mostrando {rangoInicio}–{rangoFin} de {inventarioFiltrado.length} medicamentos
+                </span>
+                <div className="reporte-pagination-controls" aria-label="Paginación de existencias">
+                  <button
+                    type="button"
+                    className="reporte-page-btn"
+                    disabled={safePage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  >
+                    Anterior
+                  </button>
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      className={`reporte-page-btn reporte-page-num ${
+                        pageNum === safePage ? 'is-current' : ''
+                      }`}
+                      onClick={() => setCurrentPage(pageNum)}
+                      aria-current={pageNum === safePage ? 'page' : undefined}
+                    >
+                      {pageNum}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="reporte-page-btn"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  >
+                    Siguiente
+                  </button>
+                </div>
               </div>
             )}
           </section>

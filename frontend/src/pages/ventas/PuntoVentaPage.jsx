@@ -5,9 +5,9 @@ import {
   ChevronRight,
   FileWarning,
   Info,
-  Keyboard,
   Minus,
   Plus,
+  Receipt,
   Search,
   ShoppingCart,
   Store,
@@ -268,6 +268,8 @@ export default function PuntoVentaPage() {
   }
 
   const total = carrito.reduce((suma, item) => suma + subtotal(item), 0);
+  const hasTicketPanel = Boolean(ticket || cargandoTicket || errorTicket || venta);
+  const pasoActual = ticket || cargandoTicket ? 3 : carrito.length > 0 ? 2 : 1;
 
   return (
     <div className="pos-shell">
@@ -286,21 +288,6 @@ export default function PuntoVentaPage() {
         </div>
 
         <div className="pos-hero-right">
-          <button
-            type="button"
-            className="pos-shortcut-pill"
-            onClick={() => {
-              buscador.current?.focus();
-              buscador.current?.select();
-            }}
-          >
-            <Keyboard size={15} strokeWidth={2} aria-hidden="true" />
-            <strong>F2</strong>
-            <span>Buscar producto</span>
-          </button>
-
-          <div className="pos-hero-sep" aria-hidden="true" />
-
           <div className="pos-caja-chip">
             <div className="pos-caja-icon" aria-hidden="true">
               <Store size={19} strokeWidth={1.9} />
@@ -333,36 +320,39 @@ export default function PuntoVentaPage() {
         </svg>
       </header>
 
-      {venta && (
-        <p className="pos-status-banner" role="status">
-          Venta <strong>{venta.numeroTicket}</strong> registrada por{' '}
-          <strong>{dinero(precioEnCentimos(venta.total))}</strong>.
-        </p>
-      )}
-      {cargandoTicket && (
-        <p className="pos-info-banner" role="status">
-          Generando ticket de la venta confirmada…
-        </p>
-      )}
-      {errorTicket && (
-        <div className="pos-error-banner" role="alert">
-          <span>{errorTicket}</span>
-          {venta?.idVenta && (
-            <button
-              type="button"
-              className="pos-retry-btn"
-              disabled={cargandoTicket}
-              onClick={() => cargarTicket(venta.idVenta)}
-            >
-              Reintentar consulta del ticket
-            </button>
-          )}
+      {/* INDICADOR DE PASOS DEL FLUJO DE VENTA */}
+      <nav className="pos-stepper" aria-label="Pasos del proceso de venta">
+        <div
+          className={`pos-step ${
+            pasoActual === 1 ? 'is-active' : pasoActual > 1 ? 'is-done' : ''
+          }`}
+        >
+          <span className="pos-step-num">1</span>
+          <span className="pos-step-label">Buscar y seleccionar productos</span>
         </div>
-      )}
-      {ticket && <TicketTermico ticket={ticket} />}
 
-      {/* CONTENIDO PRINCIPAL EN DOS COLUMNAS */}
-      <div className="pos-workspace">
+        <ChevronRight size={16} className="pos-step-arrow" aria-hidden="true" />
+
+        <div
+          className={`pos-step ${
+            pasoActual === 2 ? 'is-active' : pasoActual > 2 ? 'is-done' : ''
+          }`}
+        >
+          <span className="pos-step-num">2</span>
+          <span className="pos-step-label">Revisar venta</span>
+        </div>
+
+        <ChevronRight size={16} className="pos-step-arrow" aria-hidden="true" />
+
+        <div className={`pos-step ${pasoActual === 3 ? 'is-active' : ''}`}>
+          <span className="pos-step-num">3</span>
+          <span className="pos-step-label">Generar ticket</span>
+        </div>
+      </nav>
+
+      {/* CONTENIDO PRINCIPAL: FLUJO DE BÚSQUEDA + CARRITO O ETAPA DE TICKET */}
+      {!hasTicketPanel ? (
+        <div className="pos-workspace">
         {/* COLUMNA IZQUIERDA: BUSCADOR + RESULTADOS PAGINADOS */}
         <div className="pos-left-col">
           <section className="pos-card pos-search-card" aria-labelledby="pos-busqueda">
@@ -398,9 +388,6 @@ export default function PuntoVentaPage() {
                   }
                 }}
               />
-              <span className="pos-kbd-tag" aria-hidden="true">
-                F2
-              </span>
             </div>
 
             <div className="pos-search-footer">
@@ -731,7 +718,76 @@ export default function PuntoVentaPage() {
             </div>
           </div>
         </form>
-      </div>
+        </div>
+      ) : (
+        <div className="pos-ticket-stage">
+          <aside className="pos-ticket-panel" aria-label="Ticket de venta generado">
+            <div className="pos-ticket-panel-head">
+              <div className="pos-ticket-panel-title">
+                <Receipt size={18} strokeWidth={2.1} aria-hidden="true" />
+                <span>Ticket de venta</span>
+              </div>
+              {venta && <span className="pos-ticket-folio">{venta.numeroTicket}</span>}
+            </div>
+
+            <div className="pos-ticket-panel-body">
+              {venta && (
+                <p className="pos-ticket-ok-strip" role="status">
+                  Venta registrada por{' '}
+                  <strong>{dinero(precioEnCentimos(venta.total))}</strong>
+                </p>
+              )}
+
+              {cargandoTicket && (
+                <p className="pos-info-banner" role="status">
+                  Generando ticket de la venta confirmada…
+                </p>
+              )}
+
+              {errorTicket && (
+                <div className="pos-error-banner" role="alert">
+                  <span>{errorTicket}</span>
+                  {venta?.idVenta && (
+                    <button
+                      type="button"
+                      className="pos-retry-btn"
+                      disabled={cargandoTicket}
+                      onClick={() => cargarTicket(venta.idVenta)}
+                    >
+                      Reintentar consulta del ticket
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {ticket && (
+                <TicketTermico
+                  ticket={ticket}
+                  onCerrar={() => {
+                    setTicket(null);
+                    setVenta(null);
+                    setErrorTicket('');
+                  }}
+                />
+              )}
+
+              <button
+                type="button"
+                className="pos-new-sale-btn"
+                onClick={() => {
+                  setTicket(null);
+                  setVenta(null);
+                  setErrorTicket('');
+                  setTimeout(() => buscador.current?.focus(), 40);
+                }}
+              >
+                <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+                <span>Nueva venta</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

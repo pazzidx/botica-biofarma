@@ -358,7 +358,7 @@ export default function IngresosMercaderiaPage() {
             <Truck size={24} strokeWidth={2} />
           </div>
           <div className="ingresos-brand-copy">
-            <span className="ingresos-eyebrow">Botica Biofarma · HU-06</span>
+            <span className="ingresos-eyebrow">Botica Biofarma</span>
             <h1>Registro de Ingreso de Mercadería</h1>
             <p className="ingresos-subtitle">
               Controla los ingresos, lotes y vencimientos de los medicamentos.

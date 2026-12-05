@@ -5,10 +5,10 @@
 .pos-shell {
   max-width: 1380px;
   margin: 0 auto;
-  padding: 18px 22px 28px;
+  padding: 10px 22px 12px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
   font-family: var(--bf-sans);
 }
 
@@ -21,8 +21,8 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
-  padding: 16px 24px;
+  gap: 14px;
+  padding: 11px 22px;
   border-radius: 18px;
   background: #ffffff;
   border: 1px solid #e4e7f4;
@@ -207,6 +207,75 @@
 }
 
 /* ---------------------------------------------------------------------------
+ * INDICADOR DE PASOS DEL FLUJO DE VENTA (1 -> 2 -> 3)
+ * --------------------------------------------------------------------------- */
+.pos-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 7px 16px;
+  background: #ffffff;
+  border: 1px solid #e4e7f4;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(25, 27, 61, 0.04);
+}
+
+.pos-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.pos-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pos-step.is-active {
+  background: #eff4ff;
+  color: #1d358c;
+  font-weight: 700;
+}
+
+.pos-step.is-active .pos-step-num {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.pos-step.is-done {
+  color: #166534;
+}
+
+.pos-step.is-done .pos-step-num {
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.pos-step-arrow {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+/* ---------------------------------------------------------------------------
  * ÁREA DE TRABAJO EN DOS COLUMNAS
  * --------------------------------------------------------------------------- */
 .pos-workspace {
@@ -216,10 +285,112 @@
   gap: 16px;
 }
 
+/* ---------------------------------------------------------------------------
+ * ETAPA 3: PANEL CENTRADO DE TICKET DE VENTA
+ * --------------------------------------------------------------------------- */
+.pos-ticket-stage {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.pos-new-sale-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2d51b8 0%, #1d358c 100%);
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(29, 53, 140, 0.24);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.pos-new-sale-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+/* ---------------------------------------------------------------------------
+ * PANEL DERECHO DE TICKET DE VENTA
+ * --------------------------------------------------------------------------- */
+.pos-ticket-panel {
+  background: #ffffff;
+  border: 1px solid #e4e7f4;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(25, 27, 61, 0.07);
+}
+
+.pos-ticket-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  background: linear-gradient(95deg, #c80025 0%, #e60026 100%);
+  color: #ffffff;
+}
+
+.pos-ticket-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.pos-ticket-folio {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.pos-ticket-panel-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pos-ticket-ok-strip {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pos-ticket-panel-body .ticket-display {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.pos-ticket-panel-body .ticket-termico {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .pos-left-col {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -232,7 +403,7 @@
 
 /* Tarjeta de búsqueda */
 .pos-search-card {
-  padding: 18px 20px;
+  padding: 12px 18px;
 }
 
 .pos-card-heading {
@@ -329,7 +500,7 @@
 
 /* Tarjeta de resultados + tabla + paginación */
 .pos-results-card {
-  padding: 18px 20px 16px;
+  padding: 13px 18px 12px;
 }
 
 .pos-results-header {
@@ -524,8 +695,8 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid #eef0f8;
 }
 

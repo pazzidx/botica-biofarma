@@ -4,6 +4,7 @@ import com.biofarma.inventario.application.dto.ActualizarMedicamentoRequest;
 import com.biofarma.inventario.application.dto.MedicamentoDisponibilidadResponse;
 import com.biofarma.inventario.application.dto.MedicamentoResponse;
 import com.biofarma.inventario.application.dto.RegistrarMedicamentoRequest;
+import com.biofarma.inventario.application.usecase.ActivarMedicamentoUseCase;
 import com.biofarma.inventario.application.usecase.ActualizarMedicamentoUseCase;
 import com.biofarma.inventario.application.usecase.ConsultarDisponibilidadMedicamentosUseCase;
 import com.biofarma.inventario.application.usecase.DesactivarMedicamentoUseCase;
@@ -35,6 +36,7 @@ public class MedicamentoController {
     private final RegistrarMedicamentoUseCase registrarMedicamentoUseCase;
     private final ActualizarMedicamentoUseCase actualizarMedicamentoUseCase;
     private final DesactivarMedicamentoUseCase desactivarMedicamentoUseCase;
+    private final ActivarMedicamentoUseCase activarMedicamentoUseCase;
     private final ListarMedicamentosUseCase listarMedicamentosUseCase;
     private final ConsultarDisponibilidadMedicamentosUseCase consultarDisponibilidadMedicamentosUseCase;
 
@@ -42,12 +44,14 @@ public class MedicamentoController {
             RegistrarMedicamentoUseCase registrarMedicamentoUseCase,
             ActualizarMedicamentoUseCase actualizarMedicamentoUseCase,
             DesactivarMedicamentoUseCase desactivarMedicamentoUseCase,
+            ActivarMedicamentoUseCase activarMedicamentoUseCase,
             ListarMedicamentosUseCase listarMedicamentosUseCase,
             ConsultarDisponibilidadMedicamentosUseCase consultarDisponibilidadMedicamentosUseCase
     ) {
         this.registrarMedicamentoUseCase = registrarMedicamentoUseCase;
         this.actualizarMedicamentoUseCase = actualizarMedicamentoUseCase;
         this.desactivarMedicamentoUseCase = desactivarMedicamentoUseCase;
+        this.activarMedicamentoUseCase = activarMedicamentoUseCase;
         this.listarMedicamentosUseCase = listarMedicamentosUseCase;
         this.consultarDisponibilidadMedicamentosUseCase = consultarDisponibilidadMedicamentosUseCase;
     }
@@ -98,5 +102,11 @@ public class MedicamentoController {
     @PreAuthorize("hasRole('ADMINISTRADORA')")
     public ResponseEntity<MedicamentoResponse> desactivar(@PathVariable("id") Integer id) {
         return ResponseEntity.ok(desactivarMedicamentoUseCase.ejecutar(id));
+    }
+
+    @PatchMapping("/{id}/activar")
+    @PreAuthorize("hasRole('ADMINISTRADORA')")
+    public ResponseEntity<MedicamentoResponse> activar(@PathVariable("id") Integer id) {
+        return ResponseEntity.ok(activarMedicamentoUseCase.ejecutar(id));
     }
 }

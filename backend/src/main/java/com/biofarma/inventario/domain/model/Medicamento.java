@@ -161,6 +161,25 @@ public class Medicamento {
         );
     }
 
+    /**
+     * Reactiva lógicamente un medicamento del catálogo.
+     */
+    public Medicamento activar() {
+        return new Medicamento(
+                this.idProducto,
+                this.codigoProducto,
+                this.nombreComercial,
+                this.principioActivo,
+                this.presentacion,
+                this.laboratorio,
+                this.precioVenta,
+                this.stockMinimo,
+                this.requiereReceta,
+                true,
+                this.fechaRegistro
+        );
+    }
+
     private static String validarCodigoProducto(String codigo) {
         if (codigo == null || codigo.isBlank()) {
             throw new DatosMedicamentoInvalidosException("El código del medicamento es obligatorio.");

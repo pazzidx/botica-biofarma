@@ -8,11 +8,13 @@ import {
   FileText,
   Layers,
   Pill,
+  Power,
   RefreshCw,
   Search,
   X,
 } from 'lucide-react';
 import {
+  activarMedicamento,
   actualizarMedicamento,
   desactivarMedicamento,
   listarMedicamentos,
@@ -41,6 +43,9 @@ export default function CatalogoMedicamentosPage() {
   const [paginaActual, setPaginaActual] = useState(1);
   const [confirmDesactivarMed, setConfirmDesactivarMed] = useState(null);
   const [desactivando, setDesactivando] = useState(false);
+  const [editingWasInactive, setEditingWasInactive] = useState(false);
+  const [reactivarAlGuardar, setReactivarAlGuardar] = useState(true);
+  const [activandoId, setActivandoId] = useState(null);
 
   const cargarCatalogo = useCallback(async () => {
     setLoadingList(true);
@@ -97,15 +102,39 @@ export default function CatalogoMedicamentosPage() {
 
   const resetForm = () => {
     setEditingId(null);
+    setEditingWasInactive(false);
+    setReactivarAlGuardar(true);
     setForm(INITIAL_MEDICAMENTO_FORM);
     setFieldErrors({});
   };
 
   const handleEdit = (med) => {
     setEditingId(med.idProducto);
+    setEditingWasInactive(!med.activo);
+    setReactivarAlGuardar(true);
     setForm(mapearMedicamentoAFormulario(med));
     setFieldErrors({});
     setFeedback(null);
+  };
+
+  const handleActivar = async (med) => {
+    if (activandoId !== null) return;
+    setActivandoId(med.idProducto);
+    setFeedback(null);
+    try {
+      const actualizado = await activarMedicamento(med.idProducto);
+      setMedicamentos((prev) =>
+        prev.map((item) => (item.idProducto === actualizado.idProducto ? actualizado : item))
+      );
+      setFeedback({
+        type: 'success',
+        text: `El medicamento "${actualizado.nombreComercial}" fue reactivado correctamente.`,
+      });
+    } catch (error) {
+      setFeedback({ type: 'error', text: error.message });
+    } finally {
+      setActivandoId(null);
+    }
   };
 
   const confirmarDesactivacion = async () => {
@@ -145,13 +174,19 @@ export default function CatalogoMedicamentosPage() {
     setSubmitting(true);
     try {
       const payload = construirPayloadMedicamento(form, { includeCodigo: false });
-      const actualizado = await actualizarMedicamento(editingId, payload);
+      let actualizado = await actualizarMedicamento(editingId, payload);
+      if (editingWasInactive && reactivarAlGuardar) {
+        actualizado = await activarMedicamento(editingId);
+      }
       setMedicamentos((prev) =>
         prev.map((item) => (item.idProducto === actualizado.idProducto ? actualizado : item))
       );
       setFeedback({
         type: 'success',
-        text: `Medicamento "${actualizado.nombreComercial}" actualizado correctamente.`,
+        text:
+          editingWasInactive && reactivarAlGuardar
+            ? `Medicamento "${actualizado.nombreComercial}" actualizado y reactivado correctamente.`
+            : `Medicamento "${actualizado.nombreComercial}" actualizado correctamente.`,
       });
       resetForm();
     } catch (error) {
@@ -333,6 +368,19 @@ export default function CatalogoMedicamentosPage() {
                 <span>Requiere receta médica retenida</span>
               </label>
 
+              {editingWasInactive && (
+                <label className="checkbox-row" htmlFor="reactivarAlGuardar">
+                  <input
+                    id="reactivarAlGuardar"
+                    name="reactivarAlGuardar"
+                    type="checkbox"
+                    checked={reactivarAlGuardar}
+                    onChange={(e) => setReactivarAlGuardar(e.target.checked)}
+                  />
+                  <span>Reactivar medicamento (cambiar estado a Activo al guardar)</span>
+                </label>
+              )}
+
               <div className="form-actions">
                 <button type="submit" className="btn-primary" disabled={submitting}>
                   {submitting ? 'Guardando...' : 'Actualizar Medicamento'}
@@ -442,7 +490,7 @@ export default function CatalogoMedicamentosPage() {
                           >
                             <Edit3 size={15} />
                           </button>
-                          {med.activo && (
+                          {med.activo ? (
                             <button
                               type="button"
                               className="btn-action btn-action--danger"
@@ -450,6 +498,16 @@ export default function CatalogoMedicamentosPage() {
                               title="Desactivar medicamento"
                             >
                               <Ban size={15} />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn-action btn-action--success"
+                              onClick={() => handleActivar(med)}
+                              disabled={activandoId === med.idProducto}
+                              title="Activar medicamento"
+                            >
+                              <Power size={15} />
                             </button>
                           )}
                         </div>

@@ -51,3 +51,12 @@ export async function desactivarMedicamento(idProducto) {
   const { data } = await httpClient.patch(`/api/v1/medicamentos/${idProducto}/desactivar`);
   return data;
 }
+
+/**
+ * Reactiva lógicamente un medicamento del catálogo (HU-04).
+ * @param {number} idProducto ID del medicamento
+ */
+export async function activarMedicamento(idProducto) {
+  const { data } = await httpClient.patch(`/api/v1/medicamentos/${idProducto}/activar`);
+  return data;
+}

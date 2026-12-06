@@ -870,6 +870,18 @@
   color: #ffffff;
 }
 
+.catalogo-shell .btn-action--success {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.catalogo-shell .btn-action--success:hover:not(:disabled) {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+
 .catalogo-shell .catalogo-pagination {
   border-top: 1px solid #eef0f8;
   padding: 14px 4px 2px;

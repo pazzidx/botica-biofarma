@@ -596,7 +596,17 @@
   }
 }
 
+.is-print-only-row {
+  display: none;
+}
+
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 11mm;
+  }
+
+  .layout-navbar-sticky,
   .layout-navbar,
   .layout-sidebar,
   .layout-topbar,
@@ -605,22 +615,130 @@
     display: none !important;
   }
 
+  .is-print-only-row {
+    display: table-row !important;
+  }
+
   .print-only-meta {
     display: block;
-    font-size: 0.9rem;
+    font-size: 8.5pt;
     color: #0f172a;
-    margin-bottom: 4px;
+    margin-bottom: 2px;
   }
 
   .reporte-page {
     max-width: 100%;
+    width: 100%;
     padding: 0;
+    gap: 8px;
+    font-size: 9pt;
   }
 
-  .reporte-panel,
-  .kpi-card,
   .reporte-header {
+    padding: 8px 12px;
+    border-radius: 10px;
     box-shadow: none;
     break-inside: avoid;
+  }
+
+  .reporte-header-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+
+  .reporte-title {
+    font-size: 13pt;
+  }
+
+  .reporte-subtitle {
+    font-size: 8pt;
+  }
+
+  .reporte-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px;
+    break-inside: avoid;
+  }
+
+  .kpi-card {
+    padding: 7px 10px;
+    gap: 8px;
+    border-radius: 10px;
+    box-shadow: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .kpi-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+  }
+
+  .kpi-label {
+    font-size: 7pt;
+  }
+
+  .kpi-value {
+    font-size: 10.5pt;
+  }
+
+  .reporte-panel {
+    padding: 8px 12px;
+    gap: 6px;
+    border-radius: 10px;
+    box-shadow: none;
+    break-inside: auto;
+  }
+
+  .reporte-panel-head h2 {
+    font-size: 9.5pt;
+  }
+
+  .reporte-table-scroll {
+    overflow: visible;
+    border-radius: 8px;
+  }
+
+  .reporte-page .reporte-table thead {
+    display: table-header-group;
+    background: #211c48 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .reporte-page .reporte-table thead th {
+    padding: 5px 8px;
+    font-size: 6.8pt;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .reporte-table tbody tr {
+    break-inside: avoid;
+  }
+
+  .reporte-table tbody td,
+  .reporte-table tfoot td {
+    padding: 4px 8px;
+    font-size: 7.8pt;
+  }
+
+  .codigo-chip {
+    padding: 2px 6px;
+    font-size: 7.2pt;
+  }
+
+  .med-sub {
+    font-size: 7pt;
+  }
+
+  .estado-badge {
+    padding: 2px 7px;
+    font-size: 7pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

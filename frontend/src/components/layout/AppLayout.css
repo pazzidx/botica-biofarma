@@ -601,6 +601,7 @@
 }
 
 @media print {
+  .layout-navbar-sticky,
   .layout-navbar,
   .layout-sidebar,
   .sidebar-backdrop {
@@ -608,6 +609,7 @@
   }
 
   .layout-main {
+    margin-left: 0 !important;
     background: #ffffff !important;
   }
 }

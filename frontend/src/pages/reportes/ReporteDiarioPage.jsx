@@ -103,11 +103,6 @@ export default function ReporteDiarioPage() {
   const totalPages = Math.max(1, Math.ceil(inventarioFiltrado.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
 
-  const inventarioPaginado = useMemo(() => {
-    const start = (safePage - 1) * ITEMS_PER_PAGE;
-    return inventarioFiltrado.slice(start, start + ITEMS_PER_PAGE);
-  }, [inventarioFiltrado, safePage]);
-
   const rangoInicio = inventarioFiltrado.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1;
   const rangoFin = Math.min(safePage * ITEMS_PER_PAGE, inventarioFiltrado.length);
 
@@ -349,27 +344,35 @@ export default function ReporteDiarioPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {inventarioPaginado.map((med) => (
-                      <tr key={med.idProducto ?? med.codigo}>
-                        <td>
-                          <code className="codigo-chip">{med.codigo}</code>
-                        </td>
-                        <td>
-                          <div className="med-titulo">{med.nombre}</div>
-                          <div className="med-sub">{med.presentacion}</div>
-                        </td>
-                        <td className="num-col">{formatearMonedaSoles(med.precioUnitario)}</td>
-                        <td className="num-col">
-                          <strong>{med.stockActual} unid.</strong>
-                        </td>
-                        <td className="num-col">{med.stockMinimo} unid.</td>
-                        <td>
-                          <span className={`estado-badge ${obtenerClaseEstadoStock(med.estado)}`}>
-                            {med.estado}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {inventarioFiltrado.map((med, idx) => {
+                      const inCurrentPage =
+                        idx >= (safePage - 1) * ITEMS_PER_PAGE &&
+                        idx < safePage * ITEMS_PER_PAGE;
+                      return (
+                        <tr
+                          key={med.idProducto ?? med.codigo}
+                          className={inCurrentPage ? '' : 'is-print-only-row'}
+                        >
+                          <td>
+                            <code className="codigo-chip">{med.codigo}</code>
+                          </td>
+                          <td>
+                            <div className="med-titulo">{med.nombre}</div>
+                            <div className="med-sub">{med.presentacion}</div>
+                          </td>
+                          <td className="num-col">{formatearMonedaSoles(med.precioUnitario)}</td>
+                          <td className="num-col">
+                            <strong>{med.stockActual} unid.</strong>
+                          </td>
+                          <td className="num-col">{med.stockMinimo} unid.</td>
+                          <td>
+                            <span className={`estado-badge ${obtenerClaseEstadoStock(med.estado)}`}>
+                              {med.estado}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

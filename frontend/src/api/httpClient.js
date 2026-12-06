@@ -2,8 +2,10 @@ import axios from 'axios';
 
 const TOKEN_STORAGE_KEY = 'biofarma_token';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/$/, '');
+
 const httpClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },

@@ -89,18 +89,26 @@ services:
       sql-init:
         condition: service_completed_successfully
     environment:
-      SPRING_DATASOURCE_URL: "jdbc:sqlserver://sqlserver:1433;databaseName=DB_BoticaBiofarma;encrypt=true;trustServerCertificate=true"
-      SPRING_DATASOURCE_USERNAME: sa
-      SPRING_DATASOURCE_PASSWORD: "${MSSQL_SA_PASSWORD:-${DB_PASSWORD:-Biofarma2026!}}"
+      # application.properties resuelve la conexion a partir de estas variables.
+      SERVER_PORT: 8080
+      DB_HOST: sqlserver
+      DB_PORT: 1433
+      DB_NAME: DB_BoticaBiofarma
+      DB_USER: sa
+      # Debe coincidir con la contrasena con la que se inicializo el volumen.
+      DB_PASSWORD: "${MSSQL_SA_PASSWORD:-${DB_PASSWORD:-Biofarma2026!}}"
       JWT_SECRET: "${JWT_SECRET:-BiofarmaClaveSecretaJWT2026Segura32Chars!}"
+      JWT_EXPIRATION_MS: "${JWT_EXPIRATION_MS:-28800000}"
+      INITIAL_ADMIN_PASSWORD: "${INITIAL_ADMIN_PASSWORD:-Admin123!}"
     ports:
       - "8080:8080"
     networks:
       - biofarma-net
     healthcheck:
-      # Comprueba solo el puerto (wget fallaria por el 401 de Spring Security
-      # y no hay Actuator). BusyBox nc de Alpine soporta -z.
-      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      # Actuator es publico y su health incluye el DataSource: si SQL Server no
+      # responde, devuelve 503 y el contenedor no pasa a "healthy". wget se
+      # instala en backend/Dockerfile (apk add wget).
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 12

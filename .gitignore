@@ -36,3 +36,5 @@ frontend/.env
 .vscode/
 .DS_Store
 Thumbs.db
+.neon
+node_modules/
